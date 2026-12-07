@@ -249,6 +249,16 @@
     };
   }
 
+  function sameJournal(a, b){
+    a = a || {}; b = b || {};
+    var ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
+    if(ka.join('|') !== kb.join('|')) return false;
+    for(var i = 0; i < ka.length; i++){
+      if(JSON.stringify(a[ka[i]]) !== JSON.stringify(b[ka[i]])) return false;
+    }
+    return true;
+  }
+
   function mergeDocs(local, remote){
     local = local || {};
     var out = {
@@ -320,7 +330,8 @@
     PRAYERS: PRAYERS, LUNAR_YEAR: LUNAR_YEAR,
     parseISO: parseISO, toISO: toISO, addDays: addDays, diffDays: diffDays,
     fmt: fmt, today: today, bulughDate: bulughDate, compute: compute, stats: stats,
-    mergeDocs: mergeDocs
+    mergeDocs: mergeDocs,
+    sameJournal: sameJournal
   };
   global.KadaCore = api;
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -331,7 +342,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '18';
+  var APP_VERSION = '19';
   var KEY = 'kada.v1';
 
   var state = {
@@ -883,7 +894,7 @@
         return hits.length ? hits[0].id : null;
       },
       async pull(){
-        var r = await gh('GET', '/gists/' + syncCfg.gistId);
+        var r = await gh('GET', '/gists/' + syncCfg.gistId + '?x=' + Date.now());
         var f = r.files && r.files['kada.json'];
         if(!f) return null;
         var content = f.content;
@@ -900,16 +911,16 @@
         });
       },
       async history(){
-        var r = await gh('GET', '/gists/' + syncCfg.gistId + '/commits?per_page=20');
+        var r = await gh('GET', '/gists/' + syncCfg.gistId + '/commits?per_page=20&x=' + Date.now());
         return r.map(function(c){ return { id: c.version, date: c.committed_at }; });
       },
       async restore(id){
-        var r = await gh('GET', '/gists/' + syncCfg.gistId + '/' + id);
+        var r = await gh('GET', '/gists/' + syncCfg.gistId + '/' + id + '?x=' + Date.now());
         var f = r.files && r.files['kada.json'];
         return f ? JSON.parse(f.content) : null;
       },
       async info(){
-        var r = await gh('GET', '/gists/' + syncCfg.gistId);
+        var r = await gh('GET', '/gists/' + syncCfg.gistId + '?x=' + Date.now());
         var f = r.files && r.files['kada.json'];
         var doc = null;
         if(f && f.content){
@@ -949,6 +960,14 @@
       var merged = mergeDocs(state, remote);
       apply(merged);
       await p.push(merged);
+      try{
+        var check = await p.pull();
+        if(check && !C.sameJournal(check.journal, merged.journal)){
+          var fixedDoc = mergeDocs(merged, check);
+          apply(fixedDoc);
+          await p.push(fixedDoc);
+        }
+      }catch(e2){}
       lastSyncError = null;
       syncCfg.lastError = '';
       syncCfg.lastSync = Date.now();
@@ -1041,7 +1060,8 @@
       var localDays = Object.keys(state.journal || {}).filter(function(d){
         return (state.journal[d] || []).some(function(v){ return Number(v) > 0; });
       }).length;
-      var diff = days !== localDays ? ' <b style="color:var(--red)">≠ локально</b>' : ' <b style="color:var(--green)">= локально</b>';
+      var same = C.sameJournal(j, state.journal);
+      var diff = same ? ' <b style="color:var(--green)">= локально</b>' : ' <b style="color:var(--red)">≠ локально</b>';
       el.innerHTML = 'В облаке: <b>' + days + ' дн.</b> · обновлено ' + when + diff + '<br>Локально: ' + localDays + ' дн.';
     }catch(e){
       el.innerHTML = 'В облаке: не удалось прочитать (' + esc(e.message) + ')<br>Локально: ' +
