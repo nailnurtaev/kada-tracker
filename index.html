@@ -439,6 +439,14 @@
         '<button class="btn" type="submit">Начать</button>' +
       '</form>' +
       '<div class="hint">Данные хранятся только в этом браузере. Сделайте экспорт в настройках, чтобы не потерять историю.</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<h2 style="margin-top:0">Уже есть данные?</h2>' +
+      '<div class="hint" style="margin-top:0">Введите токен GitHub — приложение найдёт ваш гист и загрузит настройки и журнал с другого устройства.</div>' +
+      '<label>Токен GitHub</label><input type="password" id="rstToken" placeholder="ghp_..." autocomplete="off">' +
+      '<label>ID гиста (необязательно)</label><input type="text" id="rstGist" placeholder="найдём автоматически">' +
+      '<div style="height:12px"></div>' +
+      '<button class="btn ghost" id="rstGo">Загрузить данные</button>' +
     '</div></div>';
   }
 
@@ -457,7 +465,24 @@
       e.preventDefault();
       var d = readForm(form);
       state.settings = Object.assign(state.settings, d);
+      state.settingsUpdatedAt = Date.now();
       save(); ui.tab = 'today'; render();
+    });
+
+    var rstGo = document.getElementById('rstGo');
+    if(rstGo) rstGo.addEventListener('click', async function(){
+      var token = (document.getElementById('rstToken').value || '').trim();
+      var gid = (document.getElementById('rstGist').value || '').trim();
+      if(!token){ toast('Введите токен GitHub'); return; }
+      var old = rstGo.textContent;
+      rstGo.disabled = true; rstGo.textContent = 'Загрузка…';
+      try{
+        await connectGist(token, gid);
+        if(isSetup()) toast('В гисте нет данных — заполните даты');
+        else toast('Данные загружены');
+      }catch(e){ toast('Ошибка: ' + e.message); }
+      rstGo.disabled = false; rstGo.textContent = old;
+      render();
     });
   }
 
@@ -787,6 +812,14 @@
         });
         return r.id;
       },
+      async find(){
+        var list = await gh('GET', '/gists?per_page=100');
+        var hits = (list || []).filter(function(g){
+          return g && g.files && g.files['kada.json'];
+        });
+        hits.sort(function(a, b){ return new Date(b.updated_at) - new Date(a.updated_at); });
+        return hits.length ? hits[0].id : null;
+      },
       async pull(){
         var r = await gh('GET', '/gists/' + syncCfg.gistId);
         var f = r.files && r.files['kada.json'];
@@ -848,7 +881,8 @@
     if(gistId && gistId.trim()){
       syncCfg.gistId = gistId.trim();
     }else{
-      syncCfg.gistId = await Providers.gist.create(buildDoc());
+      var found = await Providers.gist.find();
+      syncCfg.gistId = found || await Providers.gist.create(buildDoc());
     }
     saveSyncCfg();
     await syncNow(true);
@@ -866,7 +900,7 @@
         '<div class="hint" style="margin-top:0">Обмен данными между телефоном и компьютером через секретный GitHub Gist. Нужен токен с правом <b>gist</b>: ' +
         'github.com → Settings → Developer settings → Personal access tokens → Generate new token (classic) → отметьте «gist».</div>' +
         '<label>Токен GitHub</label><input type="password" id="ghToken" placeholder="ghp_..." autocomplete="off">' +
-        '<label>ID существующего гиста (необязательно)</label><input type="text" id="ghGist" placeholder="оставьте пустым для нового">' +
+        '<label>ID существующего гиста (необязательно)</label><input type="text" id="ghGist" placeholder="найдём автоматически по токену">' +
         '<div style="height:12px"></div>' +
         '<button class="btn" id="ghConnect">Подключить</button>' +
       '</div>';
