@@ -30,6 +30,7 @@
   }
   header h1{margin:0; font-size:19px; font-weight:700; letter-spacing:.2px}
   header .sub{opacity:.75; font-size:12.5px; margin-top:4px}
+  .bismillah{text-align:center; margin-top:6px; font-family:"Traditional Arabic","Noto Naskh Arabic","Scheherazade New","Segoe UI",serif; font-size:30px; line-height:1.45; color:#e9c98b}
   .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-top:14px}
   .row{display:flex; align-items:center; justify-content:space-between; gap:10px}
   .big{font-size:44px; font-weight:800; letter-spacing:-1px; line-height:1.05; font-variant-numeric:tabular-nums}
@@ -116,7 +117,7 @@
   .modal{
     position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; align-items:flex-end; justify-content:center; z-index:40;
   }
-  .sheet{background:#fff; width:100%; max-width:540px; border-radius:22px 22px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  .sheet{background:#fff; width:100%; max-width:540px; max-height:88vh; overflow-y:auto; border-radius:22px 22px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
   .sheet h3{margin:2px 0 10px; font-size:17px}
   .sheet .actions{display:flex; gap:10px; margin-top:16px}
   .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:96px; background:#0b3d1f; color:#fff; padding:10px 16px; border-radius:12px; font-size:13.5px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:50}
@@ -330,7 +331,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '14';
+  var APP_VERSION = '15';
   var KEY = 'kada.v1';
 
   var state = {
@@ -532,9 +533,6 @@
 
   function todayHTML(){
     var c = C.compute(model());
-    var st = C.stats(model(), c);
-    var pct = c.total ? Math.min(100, c.totalDone / c.total * 100) : 0;
-    var iso = st.todayISO;
 
     var prayersHTML = C.PRAYERS.map(function(name, i){
       var total = (i === 5 && !state.settings.vitr) ? 0 : c.days;
@@ -545,17 +543,9 @@
         '<button data-step="' + i + '" data-d="1">+</button></div></div>';
     }).join('');
 
-    var recent = st.dated.slice().reverse().slice(0, 7).map(function(d){
-      var row = state.journal[d] || [];
-      var sum = row.reduce(function(a,b){ return a + Number(b||0); }, 0);
-      return '<div class="day"><div><div class="d">' + C.fmt(C.parseISO(d)) + '</div>' +
-        '<div class="t">' + row.filter(function(v){ return v; }).join(' · ') + '</div></div>' +
-        '<div class="sum">' + sum + '</div></div>';
-    }).join('');
-
     return '' +
     '<header><div class="wrap"><h1>Када намаз</h1>' +
-      '<div class="sub">' + (state.settings.name ? ('Ассаляму алейкум, ' + esc(state.settings.name)) : 'Учёт пропущенных намазов') + '</div>' +
+      '<div class="bismillah" lang="ar" dir="rtl">بسم الله الرحمن الرحيم</div>' +
       '</div></header>' +
     '<div class="wrap">' +
       '<div class="card">' +
@@ -565,9 +555,6 @@
         '<div style="height:14px"></div>' +
         '<button class="btn" id="saveToday">Сохранить день</button>' +
       '</div>' +
-
-      '<h2>Последние дни</h2>' +
-      '<div class="card">' + (recent || '<div class="empty">Пока пусто — сохраните первый день.</div>') + '</div>' +
       '<div style="height:10px"></div>' +
     '</div>';
   }
@@ -674,13 +661,17 @@
 
   function modalHTML(){
     var m = ui.modal;
-    var inputs = C.PRAYERS.map(function(name, i){
-      return '<label>' + name + '</label><input type="number" min="0" max="200" step="1" data-mi="' + i + '" value="' + (m.vals[i]||0) + '">';
+    var rows = C.PRAYERS.map(function(name, i){
+      return '<div class="prayer"><div class="name">' + name + '</div>' +
+        '<div class="stepper">' +
+        '<button data-mstep="' + i + '" data-md="-1">−</button>' +
+        '<div class="val" id="mval' + i + '">' + (m.vals[i] || 0) + '</div>' +
+        '<button data-mstep="' + i + '" data-md="1">+</button></div></div>';
     }).join('');
     return '<div class="modal" id="modal"><div class="sheet">' +
       '<h3>Запись за день</h3>' +
       '<label>Дата</label><input type="date" id="mDate" value="' + m.iso + '">' +
-      inputs +
+      '<div style="margin-top:4px">' + rows + '</div>' +
       '<div class="actions"><button class="btn ghost" id="mCancel">Отмена</button>' +
       '<button class="btn" id="mSave">Сохранить</button></div>' +
     '</div></div>';
@@ -688,13 +679,17 @@
 
   function bindModal(){
     var m = ui.modal;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mstep]'), function(b){
+      b.addEventListener('click', function(){
+        var i = Number(b.dataset.mstep), d = Number(b.dataset.md);
+        m.vals[i] = Math.max(0, Math.min(200, (m.vals[i] || 0) + d));
+        document.getElementById('mval' + i).textContent = m.vals[i];
+      });
+    });
     document.getElementById('mCancel').addEventListener('click', function(){ ui.modal = null; render(); });
     document.getElementById('mSave').addEventListener('click', function(){
       var iso = document.getElementById('mDate').value;
-      var vals = C.PRAYERS.map(function(_, i){
-        var el = document.querySelector('[data-mi="' + i + '"]');
-        return Math.max(0, Math.min(200, Number(el.value) || 0));
-      });
+      var vals = m.vals.slice(0, 6);
       if(vals.some(function(v){ return v > 0; })){
         state.journal[iso] = vals;
         state.stamps[iso] = Date.now();
