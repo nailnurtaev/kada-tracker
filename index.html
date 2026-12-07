@@ -331,7 +331,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '16';
+  var APP_VERSION = '17';
   var KEY = 'kada.v1';
 
   var state = {
@@ -571,6 +571,7 @@
     if(saveBtn) saveBtn.addEventListener('click', function(){
       var iso = C.toISO(C.today());
       if(ui.draft.every(function(v){ return v === 0; })){
+        if(state.journal[iso] && !confirm('Удалить запись за ' + C.fmt(C.parseISO(iso)) + '?')) return;
         delete state.journal[iso];
         state.deleted[iso] = Date.now();
       }else{
@@ -695,6 +696,7 @@
         state.stamps[iso] = Date.now();
         delete state.deleted[iso];
       }else{
+        if(state.journal[iso] && !confirm('Удалить запись за ' + C.fmt(C.parseISO(iso)) + '?')) return;
         delete state.journal[iso];
         state.deleted[iso] = Date.now();
       }
