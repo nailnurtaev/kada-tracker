@@ -276,20 +276,41 @@
       Object.keys(m || {}).forEach(function(k){ dates[k] = 1; });
     });
     Object.keys(dates).forEach(function(d){
-      var lt = Math.max((local.stamps || {})[d] || 0, (local.deleted || {})[d] || 0);
-      var rt = Math.max((remote.stamps || {})[d] || 0, (remote.deleted || {})[d] || 0);
-      if(rt > lt){
-        if((remote.deleted || {})[d] && !(remote.journal || {})[d]){
-          out.deleted[d] = remote.deleted[d];
-        }else if((remote.journal || {})[d]){
-          out.journal[d] = remote.journal[d];
-          out.stamps[d] = (remote.stamps || {})[d] || rt;
+      var lj = (local.journal || {})[d];
+      var rj = (remote.journal || {})[d];
+      var lStamp = (local.stamps || {})[d] || 0;
+      var rStamp = (remote.stamps || {})[d] || 0;
+      var lDel = (local.deleted || {})[d] || 0;
+      var rDel = (remote.deleted || {})[d] || 0;
+
+      if(rj && !lj){
+        if(lDel > rStamp){
+          out.deleted[d] = lDel;
+        }else{
+          out.journal[d] = rj;
+          out.stamps[d] = rStamp || 1;
         }
-      }else{
-        if((local.journal || {})[d]) out.journal[d] = local.journal[d];
-        if((local.stamps || {})[d]) out.stamps[d] = local.stamps[d];
-        if((local.deleted || {})[d]) out.deleted[d] = local.deleted[d];
+      }else if(rj && lj){
+        if(Math.max(rStamp, rDel) > Math.max(lStamp, lDel)){
+          out.journal[d] = rj;
+          out.stamps[d] = rStamp || 1;
+        }else{
+          out.journal[d] = lj;
+          if(lStamp) out.stamps[d] = lStamp;
+        }
+      }else if(!rj && lj){
+        if(rDel > lStamp){
+          out.deleted[d] = rDel;
+        }else{
+          out.journal[d] = lj;
+          if(lStamp) out.stamps[d] = lStamp;
+        }
+      }else if(lDel || rDel){
+        out.deleted[d] = Math.max(lDel, rDel);
       }
+    });
+    Object.keys(out.journal).forEach(function(d){
+      if(!out.stamps[d]) out.stamps[d] = 1;
     });
     return out;
   }
@@ -309,7 +330,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '13';
+  var APP_VERSION = '14';
   var KEY = 'kada.v1';
 
   var state = {
@@ -792,6 +813,10 @@
   }
 
   function buildDoc(){
+    var stamps = Object.assign({}, state.stamps || {});
+    Object.keys(state.journal || {}).forEach(function(d){
+      if(!stamps[d]) stamps[d] = 1;
+    });
     return {
       schema: 2,
       updatedAt: Date.now(),
@@ -799,7 +824,7 @@
       settings: state.settings,
       settingsUpdatedAt: state.settingsUpdatedAt || 0,
       journal: state.journal,
-      stamps: state.stamps || {},
+      stamps: stamps,
       deleted: state.deleted || {}
     };
   }
