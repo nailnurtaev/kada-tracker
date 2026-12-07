@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d1f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Када намаз</title>
+<style>
+  :root{
+    --bg:#eef1f6; --card:#ffffff; --ink:#122a1b; --muted:#6b7280;
+    --line:#e3e8f0; --accent:#1b5e20; --accent-2:#2e7d32;
+    --green:#2e7d32; --green-soft:#e6f2e7; --gold:#b08d57; --red:#b3261e;
+    --radius:18px; --shadow:0 6px 20px rgba(11,61,31,.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px; line-height:1.35; padding-bottom:86px; overflow-x:hidden;
+  }
+  .wrap{max-width:540px; margin:0 auto; padding:0 14px}
+  header{
+    background:linear-gradient(135deg,#0b3d1f 0%,#1b5e20 55%,#2e7d32 100%);
+    color:#fff; padding:18px 0 22px; border-radius:0 0 26px 26px; box-shadow:var(--shadow);
+  }
+  header h1{margin:0; font-size:19px; font-weight:700; letter-spacing:.2px}
+  header .sub{opacity:.75; font-size:12.5px; margin-top:4px}
+  .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-top:14px}
+  .row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .big{font-size:44px; font-weight:800; letter-spacing:-1px; line-height:1.05; font-variant-numeric:tabular-nums}
+  .big small{font-size:15px; font-weight:600; color:var(--muted); letter-spacing:0}
+  .muted{color:var(--muted); font-size:13px}
+  .bar{height:10px; background:#e8edf5; border-radius:99px; overflow:hidden; margin-top:12px}
+  .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,#43a047,#2e7d32); border-radius:99px; transition:width .4s}
+  .chips{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .chip{background:#f1f5fb; color:#33415c; border-radius:99px; padding:6px 11px; font-size:12.5px; font-variant-numeric:tabular-nums}
+  .chip b{color:var(--ink)}
+  h2{font-size:13px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin:22px 4px 8px}
+  .prayer{display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line)}
+  .prayer:last-child{border-bottom:none}
+  .prayer .name{font-weight:600}
+  .prayer .note{font-size:12px; color:var(--muted)}
+  .stepper{display:flex; align-items:center; gap:8px}
+  .stepper button{
+    width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:#f7f9fc;
+    font-size:20px; color:var(--accent); cursor:pointer; line-height:1;
+  }
+  .stepper button:active{background:#e8eef8}
+  .stepper .val{min-width:34px; text-align:center; font-weight:700; font-size:17px; font-variant-numeric:tabular-nums}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--accent); color:#fff; border:none; border-radius:14px;
+    padding:13px 18px; font-size:15px; font-weight:600; cursor:pointer; width:100%;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:#f1f5fb; color:var(--accent)}
+  .btn.small{width:auto; padding:9px 14px; font-size:13.5px; border-radius:11px}
+  .btn.danger{background:#fdecea; color:var(--red)}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .stat{background:#f8fafc; border:1px solid var(--line); border-radius:14px; padding:11px 12px}
+  .stat .k{font-size:12px; color:var(--muted)}
+  .stat .v{font-size:20px; font-weight:800; margin-top:3px; font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:12px; font-weight:600; color:var(--muted)}
+  .list{display:flex; flex-direction:column}
+  .day{display:flex; align-items:center; justify-content:space-between; padding:11px 2px; border-bottom:1px solid var(--line)}
+  .day:last-child{border-bottom:none}
+  .day .d{font-weight:600; font-variant-numeric:tabular-nums}
+  .day .t{font-size:12px; color:var(--muted)}
+  .day .sum{font-weight:700; font-variant-numeric:tabular-nums}
+  .day button{border:none; background:#f1f5fb; color:var(--accent); border-radius:10px; padding:7px 11px; font-size:13px; cursor:pointer}
+  .empty{color:var(--muted); font-size:13.5px; padding:10px 2px}
+  .monthnav{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px}
+  .monthnav button{width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:#f7f9fc; color:var(--accent); font-size:18px; cursor:pointer}
+  .monthnav .mlabel{font-weight:700; font-size:16px}
+  .hrow{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line)}
+  .hrow:last-child{border-bottom:none}
+  .hrow .hd{width:96px; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
+  .hrow .hd b{color:var(--ink); font-size:14px; display:block}
+  .hrow .hwrap{flex:1; height:10px; background:#eef2f8; border-radius:99px; overflow:hidden; position:relative}
+  .hrow .hwrap i{display:block; height:100%; background:linear-gradient(90deg,#66bb6a,#2e7d32); border-radius:99px}
+  .hrow .hv{width:46px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums}
+  .hrow.zero .hv{color:#b6bfcc; font-weight:600}
+  .syncbox{background:#f8fafc; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:13px; color:var(--muted); margin-top:10px}
+  .syncbox code{background:#eef2f8; border-radius:6px; padding:1px 6px; font-size:12px; color:var(--ink)}
+  nav{
+    position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.94);
+    backdrop-filter:blur(10px); border-top:1px solid var(--line); display:flex; justify-content:center; z-index:20;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav .inner{display:flex; justify-content:center; gap:4px; padding:0 10px; max-width:100%}
+  nav button{
+    flex:0 0 auto; min-width:82px; background:none; border:none; padding:10px 10px 12px; font-size:11.5px; color:var(--muted);
+    display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; font-weight:600; border-radius:12px;
+  }
+  nav button .ic{font-size:19px; line-height:1}
+  nav button.on{color:var(--accent)}
+  form label, .card label{display:block; font-size:12.5px; color:var(--muted); margin:12px 0 4px}
+  input[type=date], input[type=number], input[type=password], input[type=text], select{
+    width:100%; min-width:0; max-width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px;
+    font-size:15px; color:var(--ink); background:#fbfcfe; font-family:inherit;
+  }
+  input:focus, select:focus{outline:2px solid #c7d6ee; border-color:#b9cbea}
+  .check{display:flex; align-items:center; gap:9px; margin-top:14px; font-size:14px}
+  .check input{width:18px; height:18px}
+  .preview{background:var(--green-soft); color:#1b5e20; border-radius:12px; padding:11px 12px; font-size:13px; margin-top:14px; font-variant-numeric:tabular-nums}
+  .modal{
+    position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; align-items:flex-end; justify-content:center; z-index:40;
+  }
+  .sheet{background:#fff; width:100%; max-width:540px; border-radius:22px 22px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  .sheet h3{margin:2px 0 10px; font-size:17px}
+  .sheet .actions{display:flex; gap:10px; margin-top:16px}
+  .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:96px; background:#0b3d1f; color:#fff; padding:10px 16px; border-radius:12px; font-size:13.5px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:50}
+  .toast.on{opacity:1}
+  .hint{font-size:12px; color:var(--muted); margin-top:8px}
+  .totline{display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-top:10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav" style="display:none">
+  <div class="inner">
+    <button data-tab="today" class="on"><span class="ic">🕋</span>Сегодня</button>
+    <button data-tab="journal"><span class="ic">📖</span>Журнал</button>
+    <button data-tab="history"><span class="ic">📅</span>История</button>
+    <button data-tab="settings"><span class="ic">⚙️</span>Настройки</button>
+  </div>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script id="core">
+(function(global){
+  "use strict";
+  var PRAYERS = ['Фаджр','Зухр','Аср','Магриб','Иша','Витр'];
+  var LUNAR_YEAR = 354.367;
+
+  function parseISO(s){
+    if(!s) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s));
+    if(!m) return null;
+    var d = new Date(+m[1], +m[2]-1, +m[3], 12, 0, 0, 0);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function toISO(d){
+    if(!d) return '';
+    var p = function(n){ return String(n).padStart(2,'0'); };
+    return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
+  }
+  function addDays(d, n){
+    var x = new Date(d.getTime());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+  function diffDays(a, b){ return Math.round((b - a) / 86400000); }
+  function fmt(d){
+    if(!d) return '—';
+    var p = function(n){ return String(n).padStart(2,'0'); };
+    return p(d.getDate()) + '.' + p(d.getMonth()+1) + '.' + d.getFullYear();
+  }
+  function today(){
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate(), 12, 0, 0, 0);
+  }
+  function num(n){ return Number(n || 0); }
+
+  function bulughDate(s){
+    if(s.bulugh) return parseISO(s.bulugh);
+    var b = parseISO(s.birth);
+    if(!b) return null;
+    return addDays(b, Math.round((s.age || 15) * LUNAR_YEAR));
+  }
+
+  function compute(s){
+    var b = parseISO(s.birth);
+    var bl = bulughDate(s);
+    var st = parseISO(s.start);
+    var days = (bl && st && st > bl) ? diffDays(bl, st) : 0;
+    var perDay = s.vitr ? 6 : 5;
+    var total = days * perDay;
+
+    var done = [0,0,0,0,0,0];
+    var j = s.journal || {};
+    Object.keys(j).forEach(function(k){
+      var row = j[k] || [];
+      for(var i=0;i<6;i++) done[i] += num(row[i]);
+    });
+    if(!s.vitr) done[5] = 0;
+
+    var totalDone = done.reduce(function(a,c){ return a + c; }, 0);
+    var remaining = Math.max(0, total - totalDone);
+    var perPrayer = done.map(function(v,i){
+      var t = (i === 5 && !s.vitr) ? 0 : days;
+      return { done: v, total: t, left: Math.max(0, t - v) };
+    });
+    return {
+      birth: b, bulugh: bl, start: st,
+      days: days, perDay: perDay, total: total,
+      done: done, totalDone: totalDone, remaining: remaining,
+      perPrayer: perPrayer
+    };
+  }
+
+  function stats(s, c){
+    var t = today();
+    var j = s.journal || {};
+    var tISO = toISO(t);
+
+    var sum = function(iso){
+      var row = j[iso] || [];
+      return row.reduce(function(a,v){ return a + num(v); }, 0);
+    };
+
+    var last7 = 0;
+    for(var i=0;i<7;i++) last7 += sum(toISO(addDays(t, -i)));
+    var avg7 = last7 / 7;
+
+    var dated = Object.keys(j).filter(function(k){
+      return (j[k] || []).some(function(v){ return num(v) > 0; });
+    }).sort();
+
+    var plan = 0;
+    if(dated.length){
+      var first = parseISO(dated[0]);
+      var elapsed = Math.max(0, diffDays(first, t));
+      plan = num(s.pace) * elapsed;
+    }
+
+    var forecast = null;
+    if(avg7 > 0 && c.remaining > 0){
+      forecast = addDays(t, Math.ceil(c.remaining / avg7));
+    }
+
+    return {
+      todayDone: sum(tISO), todayISO: tISO,
+      last7: last7, avg7: avg7,
+      plan: plan, deviation: c.totalDone - plan,
+      forecast: forecast, dated: dated
+    };
+  }
+
+  function mergeDocs(local, remote){
+    local = local || {};
+    var out = {
+      settings: local.settings,
+      settingsUpdatedAt: local.settingsUpdatedAt || 0,
+      journal: {}, stamps: {}, deleted: {}
+    };
+    if(!remote){
+      out.journal = Object.assign({}, local.journal || {});
+      out.stamps = Object.assign({}, local.stamps || {});
+      out.deleted = Object.assign({}, local.deleted || {});
+      return out;
+    }
+    if((remote.settingsUpdatedAt || 0) > (local.settingsUpdatedAt || 0)){
+      out.settings = remote.settings;
+      out.settingsUpdatedAt = remote.settingsUpdatedAt || 0;
+    }
+    var dates = {};
+    [local.journal, local.stamps, local.deleted,
+     remote.journal, remote.stamps, remote.deleted].forEach(function(m){
+      Object.keys(m || {}).forEach(function(k){ dates[k] = 1; });
+    });
+    Object.keys(dates).forEach(function(d){
+      var lt = Math.max((local.stamps || {})[d] || 0, (local.deleted || {})[d] || 0);
+      var rt = Math.max((remote.stamps || {})[d] || 0, (remote.deleted || {})[d] || 0);
+      if(rt > lt){
+        if((remote.deleted || {})[d] && !(remote.journal || {})[d]){
+          out.deleted[d] = remote.deleted[d];
+        }else if((remote.journal || {})[d]){
+          out.journal[d] = remote.journal[d];
+          out.stamps[d] = (remote.stamps || {})[d] || rt;
+        }
+      }else{
+        if((local.journal || {})[d]) out.journal[d] = local.journal[d];
+        if((local.stamps || {})[d]) out.stamps[d] = local.stamps[d];
+        if((local.deleted || {})[d]) out.deleted[d] = local.deleted[d];
+      }
+    });
+    return out;
+  }
+
+  var api = {
+    PRAYERS: PRAYERS, LUNAR_YEAR: LUNAR_YEAR,
+    parseISO: parseISO, toISO: toISO, addDays: addDays, diffDays: diffDays,
+    fmt: fmt, today: today, bulughDate: bulughDate, compute: compute, stats: stats,
+    mergeDocs: mergeDocs
+  };
+  global.KadaCore = api;
+  if(typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var C = window.KadaCore;
+  var KEY = 'kada.v1';
+
+  var state = {
+    settings: { name:'', birth:'', age:15, bulugh:'', start:'', vitr:true, pace:18 },
+    settingsUpdatedAt: 0,
+    journal: {},
+    stamps: {},
+    deleted: {}
+  };
+  var ui = { tab:'today', draft:[0,0,0,0,0,0], modal:null, syncModal:null, toast:'', month:null };
+  var db = null, storageMode = 'memory';
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt = e; });
+
+  function openDB(){
+    return new Promise(function(res, rej){
+      try{
+        var rq = indexedDB.open('kada-db', 1);
+        rq.onupgradeneeded = function(){ rq.result.createObjectStore('kv'); };
+        rq.onsuccess = function(){ db = rq.result; res(db); };
+        rq.onerror = function(){ rej(rq.error); };
+      }catch(e){ rej(e); }
+    });
+  }
+  function idbGet(k){
+    return new Promise(function(res, rej){
+      var t = db.transaction('kv','readonly');
+      var r = t.objectStore('kv').get(k);
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    });
+  }
+  function idbSet(k, v){
+    return new Promise(function(res, rej){
+      var t = db.transaction('kv','readwrite');
+      var r = t.objectStore('kv').put(v, k);
+      r.onsuccess = function(){ res(); };
+      r.onerror = function(){ rej(r.error); };
+    });
+  }
+  function migrateLS(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return null;
+      var obj = JSON.parse(raw);
+      if(obj && obj.settings) return obj;
+    }catch(e){}
+    return null;
+  }
+  function apply(obj){
+    if(!obj) return;
+    if(obj.settings) state.settings = Object.assign(state.settings, obj.settings);
+    if(obj.journal) state.journal = obj.journal;
+    if(obj.stamps) state.stamps = obj.stamps;
+    if(obj.deleted) state.deleted = obj.deleted;
+    if(obj.settingsUpdatedAt) state.settingsUpdatedAt = obj.settingsUpdatedAt;
+  }
+  function withTimeout(p, ms){
+    return Promise.race([p, new Promise(function(_, rej){
+      setTimeout(function(){ rej(new Error('timeout')); }, ms);
+    })]);
+  }
+  async function load(){
+    var ls = migrateLS();
+    if(ls) apply(ls);
+    try{
+      await withTimeout(openDB(), 1500);
+      var obj = await withTimeout(idbGet('state'), 1500);
+      if(obj) apply(obj);
+      else if(ls){ try{ await idbSet('state', ls); }catch(e){} }
+      storageMode = 'IndexedDB';
+    }catch(e){
+      db = null;
+      storageMode = ls ? 'localStorage' : 'memory';
+    }
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  }
+  function save(){
+    var snapshot = JSON.parse(JSON.stringify(state));
+    if(db){ idbSet('state', snapshot).catch(function(){}); }
+    try{ localStorage.setItem(KEY, JSON.stringify(snapshot)); }catch(e){}
+  }
+  function toast(msg){
+    ui.toast = msg;
+    var el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ el.classList.remove('on'); }, 1800);
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function nf(n){ return Math.round(n).toLocaleString('ru-RU'); }
+
+  function isSetup(){ return !state.settings.birth || !state.settings.start; }
+  function model(){ return Object.assign({}, state.settings, { journal: state.journal }); }
+
+  function todayDraft(){
+    var iso = C.toISO(C.today());
+    var row = state.journal[iso] || [0,0,0,0,0,0];
+    ui.draft = row.slice(0,6).map(Number);
+    while(ui.draft.length < 6) ui.draft.push(0);
+  }
+
+  function render(){
+    var app = document.getElementById('app');
+    var nav = document.getElementById('nav');
+    if(isSetup()){
+      nav.style.display = 'none';
+      app.innerHTML = setupHTML();
+      bindSetup();
+      return;
+    }
+    nav.style.display = 'block';
+    Array.prototype.forEach.call(nav.querySelectorAll('button'), function(b){
+      b.classList.toggle('on', b.dataset.tab === ui.tab);
+    });
+    if(ui.tab === 'today'){ app.innerHTML = todayHTML(); bindToday(); }
+    else if(ui.tab === 'journal'){ app.innerHTML = journalHTML(); bindJournal(); }
+    else if(ui.tab === 'history'){ app.innerHTML = historyHTML(); bindHistory(); }
+    else { app.innerHTML = settingsHTML(); bindSettings(); }
+    if(ui.modal){ app.insertAdjacentHTML('beforeend', modalHTML()); bindModal(); }
+    if(ui.syncModal){ app.insertAdjacentHTML('beforeend', syncModalHTML()); bindSyncModal(); }
+  }
+
+  function setupHTML(){
+    return '' +
+    '<header><div class="wrap"><h1>Када намаз</h1>' +
+    '<div class="sub">Учёт пропущенных намазов</div>' +
+    '</div></header>' +
+    '<div class="wrap"><div class="card">' +
+      '<h2 style="margin-top:0">Настройка</h2>' +
+      '<form id="setupForm">' +
+        '<label>Имя (необязательно)</label><input type="text" name="name" placeholder="как к вам обращаться" autocomplete="given-name">' +
+        '<label>Дата рождения</label><input type="date" name="birth" required>' +
+        '<label>Возраст булюга (лунных лет)</label><input type="number" name="age" value="15" min="9" max="20" step="1">' +
+        '<label>Начало чтения намаза</label><input type="date" name="start" required>' +
+        '<div class="check"><input type="checkbox" name="vitr" checked id="vitrChk"><label for="vitrChk" style="margin:0">Учитывать витр (6 намазов)</label></div>' +
+        '<div class="preview" id="setupPreview">Введите даты</div>' +
+        '<div style="height:14px"></div>' +
+        '<button class="btn" type="submit">Начать</button>' +
+      '</form>' +
+      '<div class="hint">Данные хранятся только в этом браузере. Сделайте экспорт в настройках, чтобы не потерять историю.</div>' +
+    '</div></div>';
+  }
+
+  function bindSetup(){
+    var form = document.getElementById('setupForm');
+    function preview(){
+      var d = readForm(form);
+      var s = Object.assign({}, state.settings, d);
+      var c = C.compute(s);
+      var el = document.getElementById('setupPreview');
+      if(!c.bulugh || !c.start){ el.textContent = 'Введите даты'; return; }
+      el.textContent = 'Булюг: ' + C.fmt(c.bulugh) + ' · ' + nf(c.days) + ' дней · ' + nf(c.total) + ' када';
+    }
+    form.addEventListener('input', preview);
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      var d = readForm(form);
+      state.settings = Object.assign(state.settings, d);
+      save(); ui.tab = 'today'; render();
+    });
+  }
+
+  function readForm(form){
+    return {
+      name: (form.name && form.name.value || '').trim(),
+      birth: form.birth.value,
+      age: Number(form.age.value) || 15,
+      start: form.start.value,
+      vitr: form.vitr.checked
+    };
+  }
+
+  function todayHTML(){
+    var c = C.compute(model());
+    var st = C.stats(model(), c);
+    var pct = c.total ? Math.min(100, c.totalDone / c.total * 100) : 0;
+    var iso = st.todayISO;
+
+    var prayersHTML = C.PRAYERS.map(function(name, i){
+      var total = (i === 5 && !state.settings.vitr) ? 0 : c.days;
+      return '<div class="prayer"><div><div class="name">' + name + '</div>' +
+        '<div class="note">' + nf(total) + ' када</div></div>' +
+        '<div class="stepper"><button data-step="' + i + '" data-d="-1">−</button>' +
+        '<div class="val" id="val' + i + '">' + ui.draft[i] + '</div>' +
+        '<button data-step="' + i + '" data-d="1">+</button></div></div>';
+    }).join('');
+
+    var recent = st.dated.slice().reverse().slice(0, 7).map(function(d){
+      var row = state.journal[d] || [];
+      var sum = row.reduce(function(a,b){ return a + Number(b||0); }, 0);
+      return '<div class="day"><div><div class="d">' + C.fmt(C.parseISO(d)) + '</div>' +
+        '<div class="t">' + row.filter(function(v){ return v; }).join(' · ') + '</div></div>' +
+        '<div class="sum">' + sum + '</div></div>';
+    }).join('');
+
+    return '' +
+    '<header><div class="wrap"><h1>Када намаз</h1>' +
+      '<div class="sub">' + (state.settings.name ? ('Ассаляму алейкум, ' + esc(state.settings.name)) : 'Учёт пропущенных намазов') + '</div>' +
+      '</div></header>' +
+    '<div class="wrap">' +
+      '<div class="card">' +
+        '<div class="muted">Осталось прочитать</div>' +
+        '<div class="big">' + nf(c.remaining) + ' <small>из ' + nf(c.total) + '</small></div>' +
+        '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div>' +
+        '<div class="totline"><span>Прочитано: ' + nf(c.totalDone) + '</span><span>' + pct.toFixed(2).replace('.', ',') + ' %</span></div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="row"><div><div class="name" style="font-weight:700">Сегодня</div>' +
+        '<div class="muted">' + C.fmt(C.today()) + ' · сохраните, когда прочитаете</div></div></div>' +
+        '<div style="margin-top:6px">' + prayersHTML + '</div>' +
+        '<div style="height:14px"></div>' +
+        '<button class="btn" id="saveToday">Сохранить день</button>' +
+      '</div>' +
+
+      '<h2>Статистика</h2>' +
+      '<div class="grid2">' +
+        '<div class="stat"><div class="k">Сегодня</div><div class="v">' + nf(st.todayDone) + '</div></div>' +
+        '<div class="stat"><div class="k">За 7 дней</div><div class="v">' + nf(st.last7) + '</div></div>' +
+        '<div class="stat"><div class="k">Средний темп</div><div class="v">' + st.avg7.toFixed(1).replace('.', ',') + ' <small>в день</small></div></div>' +
+        '<div class="stat"><div class="k">Отклонение от плана</div><div class="v" style="color:' + (st.deviation < 0 ? 'var(--red)' : 'var(--green)') + '">' +
+          (st.deviation > 0 ? '+' : '') + nf(st.deviation) + '</div></div>' +
+      '</div>' +
+      '<div class="card"><div class="muted">Прогноз по текущему темпу</div>' +
+        '<div style="font-size:19px;font-weight:800;margin-top:4px">' +
+        (st.forecast ? C.fmt(st.forecast) : '—') + '</div>' +
+        '<div class="muted" style="margin-top:6px">Осталось дней: ' + nf(c.remaining / (c.perDay||6)) +
+        ' · темп плана: ' + nf(state.settings.pace) + ' в день</div>' +
+      '</div>' +
+
+      '<h2>Последние дни</h2>' +
+      '<div class="card">' + (recent || '<div class="empty">Пока пусто — сохраните первый день.</div>') + '</div>' +
+      '<div style="height:10px"></div>' +
+    '</div>';
+  }
+
+  function bindToday(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-step]'), function(b){
+      b.addEventListener('click', function(){
+        var i = Number(b.dataset.step), d = Number(b.dataset.d);
+        ui.draft[i] = Math.max(0, Math.min(200, ui.draft[i] + d));
+        document.getElementById('val' + i).textContent = ui.draft[i];
+      });
+    });
+    var saveBtn = document.getElementById('saveToday');
+    if(saveBtn) saveBtn.addEventListener('click', function(){
+      var iso = C.toISO(C.today());
+      if(ui.draft.every(function(v){ return v === 0; })){
+        delete state.journal[iso];
+        state.deleted[iso] = Date.now();
+      }else{
+        state.journal[iso] = ui.draft.slice();
+        state.stamps[iso] = Date.now();
+        delete state.deleted[iso];
+      }
+      save(); scheduleSync(); toast('Сохранено'); render();
+    });
+  }
+
+  function journalHTML(){
+    var days = Object.keys(state.journal).filter(function(k){
+      return (state.journal[k] || []).some(function(v){ return Number(v) > 0; });
+    }).sort().reverse();
+
+    var rows = days.map(function(d){
+      var row = state.journal[d];
+      var sum = row.reduce(function(a,b){ return a + Number(b||0); }, 0);
+      var parts = row.map(function(v,i){ return v ? C.PRAYERS[i] + ' ' + v : ''; }).filter(Boolean).join(' · ');
+      return '<div class="day"><div><div class="d">' + C.fmt(C.parseISO(d)) + '</div>' +
+        '<div class="t">' + esc(parts) + '</div></div>' +
+        '<div style="display:flex;align-items:center;gap:10px"><div class="sum">' + sum + '</div>' +
+        '<button data-edit="' + d + '">Изменить</button></div></div>';
+    }).join('');
+
+    return '' +
+    '<header><div class="wrap"><h1>Журнал</h1><div class="sub">' + days.length + ' дн. с записями</div></div></header>' +
+    '<div class="wrap"><div class="card">' +
+      (rows || '<div class="empty">Записей пока нет.</div>') +
+    '</div>' +
+    '<div style="height:14px"></div>' +
+    '<button class="btn ghost" id="addDay">Добавить день</button>' +
+    '<div style="height:10px"></div></div>';
+  }
+
+  function bindJournal(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-edit]'), function(b){
+      b.addEventListener('click', function(){ openModal(b.dataset.edit); });
+    });
+    var add = document.getElementById('addDay');
+    if(add) add.addEventListener('click', function(){ openModal(C.toISO(C.today())); });
+  }
+
+  function openModal(iso){
+    ui.modal = { iso: iso, vals: (state.journal[iso] || [0,0,0,0,0,0]).slice(0,6) };
+    render();
+  }
+
+  function modalHTML(){
+    var m = ui.modal;
+    var inputs = C.PRAYERS.map(function(name, i){
+      return '<label>' + name + '</label><input type="number" min="0" max="200" step="1" data-mi="' + i + '" value="' + (m.vals[i]||0) + '">';
+    }).join('');
+    return '<div class="modal" id="modal"><div class="sheet">' +
+      '<h3>Запись за день</h3>' +
+      '<label>Дата</label><input type="date" id="mDate" value="' + m.iso + '">' +
+      inputs +
+      '<div class="actions"><button class="btn ghost" id="mCancel">Отмена</button>' +
+      '<button class="btn" id="mSave">Сохранить</button></div>' +
+    '</div></div>';
+  }
+
+  function bindModal(){
+    var m = ui.modal;
+    document.getElementById('mCancel').addEventListener('click', function(){ ui.modal = null; render(); });
+    document.getElementById('mSave').addEventListener('click', function(){
+      var iso = document.getElementById('mDate').value;
+      var vals = C.PRAYERS.map(function(_, i){
+        var el = document.querySelector('[data-mi="' + i + '"]');
+        return Math.max(0, Math.min(200, Number(el.value) || 0));
+      });
+      if(vals.some(function(v){ return v > 0; })){
+        state.journal[iso] = vals;
+        state.stamps[iso] = Date.now();
+        delete state.deleted[iso];
+      }else{
+        delete state.journal[iso];
+        state.deleted[iso] = Date.now();
+      }
+      if(iso === C.toISO(C.today())) todayDraft();
+      ui.modal = null; save(); scheduleSync(); toast('Сохранено'); render();
+    });
+    document.getElementById('modal').addEventListener('click', function(e){
+      if(e.target.id === 'modal'){ ui.modal = null; render(); }
+    });
+  }
+
+  // ---------------- history ----------------
+  function monthKey(iso){ return iso.slice(0,7); }
+  function monthLabel(key){
+    var p = key.split('-').map(Number);
+    var d = new Date(p[0], p[1]-1, 1, 12);
+    return d.toLocaleDateString('ru-RU', { month:'long', year:'numeric' });
+  }
+  function monthDays(key){
+    var p = key.split('-').map(Number);
+    var out = [];
+    var d = new Date(p[0], p[1]-1, 1, 12);
+    while(d.getMonth() === p[1]-1){
+      var iso = C.toISO(d);
+      var row = state.journal[iso] || null;
+      var sum = row ? row.reduce(function(a,b){ return a + Number(b||0); }, 0) : 0;
+      out.push({ iso: iso, row: row, sum: sum });
+      d = C.addDays(d, 1);
+    }
+    return out;
+  }
+  function historyHTML(){
+    if(!ui.month) ui.month = monthKey(C.toISO(C.today()));
+    var days = monthDays(ui.month);
+    var filled = days.filter(function(d){ return d.sum > 0; });
+    var total = filled.reduce(function(a,d){ return a + d.sum; }, 0);
+    var max = filled.reduce(function(a,d){ return Math.max(a, d.sum); }, 1);
+    var avg = filled.length ? total / filled.length : 0;
+
+    var rows = days.map(function(d){
+      var w = d.sum ? Math.max(4, Math.round(d.sum / max * 100)) : 0;
+      var dt = C.parseISO(d.iso);
+      var label = dt.toLocaleDateString('ru-RU', { day:'numeric', month:'short' });
+      var wd = dt.toLocaleDateString('ru-RU', { weekday:'short' });
+      return '<div class="hrow' + (d.sum ? '' : ' zero') + '" data-hday="' + d.iso + '">' +
+        '<div class="hd"><b>' + label + '</b>' + wd + '</div>' +
+        '<div class="hwrap"><i style="width:' + w + '%"></i></div>' +
+        '<div class="hv">' + (d.sum ? d.sum : '·') + '</div></div>';
+    }).join('');
+
+    var prev = monthKey(C.toISO(C.addDays(new Date(ui.month + '-01T12:00:00'), -1)));
+    var isCurrent = ui.month === monthKey(C.toISO(C.today()));
+
+    return '' +
+    '<header><div class="wrap"><h1>История</h1><div class="sub">Сколько када выполнено по дням</div></div></header>' +
+    '<div class="wrap">' +
+      '<div class="card">' +
+        '<div class="grid2">' +
+          '<div class="stat"><div class="k">За месяц</div><div class="v">' + nf(total) + '</div></div>' +
+          '<div class="stat"><div class="k">Дней с записями</div><div class="v">' + filled.length + '</div></div>' +
+          '<div class="stat"><div class="k">Среднее в день</div><div class="v">' + avg.toFixed(1).replace('.', ',') + '</div></div>' +
+          '<div class="stat"><div class="k">Всего прочитано</div><div class="v">' + nf(C.compute(model()).totalDone) + '</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="monthnav">' +
+          '<button data-month="' + prev + '">‹</button>' +
+          '<div class="mlabel">' + monthLabel(ui.month) + '</div>' +
+          '<button data-month="' + (isCurrent ? '' : monthKey(C.toISO(C.addDays(new Date(ui.month + '-01T12:00:00'), 32)))) + '" ' + (isCurrent ? 'disabled style="opacity:.35"' : '') + '>›</button>' +
+        '</div>' +
+        '<div style="margin-top:8px">' + rows + '</div>' +
+      '</div>' +
+      '<div class="hint" style="margin:10px 4px 30px">Нажмите на день, чтобы изменить запись.</div>' +
+    '</div>';
+  }
+  function bindHistory(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-month]'), function(b){
+      b.addEventListener('click', function(){
+        if(!b.dataset.month) return;
+        ui.month = b.dataset.month; render();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hday]'), function(b){
+      b.addEventListener('click', function(){ openModal(b.dataset.hday); });
+    });
+  }
+
+  // ---------------- sync (pluggable providers) ----------------
+  var SYNC_KEY = 'kada.sync.v1';
+  var syncCfg = { provider:'gist', token:'', gistId:'', login:'', lastSync:0 };
+  var syncBusy = false, syncTimer = null;
+
+  function loadSyncCfg(){
+    try{
+      var raw = localStorage.getItem(SYNC_KEY);
+      if(raw) syncCfg = Object.assign(syncCfg, JSON.parse(raw));
+    }catch(e){}
+  }
+  function saveSyncCfg(){
+    try{ localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); }catch(e){}
+  }
+  function syncReady(){ return !!(syncCfg.token && syncCfg.gistId); }
+  function deviceId(){
+    var id = null;
+    try{ id = localStorage.getItem('kada.device'); }catch(e){}
+    if(!id){
+      id = 'dev-' + Math.random().toString(36).slice(2, 10);
+      try{ localStorage.setItem('kada.device', id); }catch(e){}
+    }
+    return id;
+  }
+
+  function buildDoc(){
+    return {
+      schema: 2,
+      updatedAt: Date.now(),
+      device: deviceId(),
+      settings: state.settings,
+      settingsUpdatedAt: state.settingsUpdatedAt || 0,
+      journal: state.journal,
+      stamps: state.stamps || {},
+      deleted: state.deleted || {}
+    };
+  }
+
+  function mergeDocs(local, remote){
+    var m = C.mergeDocs(local, remote);
+    m.schema = 2;
+    m.updatedAt = Date.now();
+    m.device = deviceId();
+    return m;
+  }
+
+  async function gh(method, path, body){
+    var res = await fetch('https://api.github.com' + path, {
+      method: method,
+      headers: {
+        'Authorization': 'Bearer ' + syncCfg.token,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if(!res.ok){
+      var msg = '';
+      try{ msg = (await res.json()).message || ''; }catch(e){}
+      throw new Error('GitHub ' + res.status + (msg ? ': ' + msg : ''));
+    }
+    return res.json();
+  }
+
+  var Providers = {
+    gist: {
+      label: 'GitHub Gist',
+      async whoami(){ var r = await gh('GET', '/user'); return r.login; },
+      async create(doc){
+        var r = await gh('POST', '/gists', {
+          description: 'Kada namaz backup',
+          public: false,
+          files: { 'kada.json': { content: JSON.stringify(doc, null, 2) } }
+        });
+        return r.id;
+      },
+      async pull(){
+        var r = await gh('GET', '/gists/' + syncCfg.gistId);
+        var f = r.files && r.files['kada.json'];
+        if(!f) return null;
+        var content = f.content;
+        if(f.truncated && f.raw_url){ content = await (await fetch(f.raw_url)).text(); }
+        return JSON.parse(content);
+      },
+      async push(doc){
+        await gh('PATCH', '/gists/' + syncCfg.gistId, {
+          files: { 'kada.json': { content: JSON.stringify(doc, null, 2) } }
+        });
+      },
+      async history(){
+        var r = await gh('GET', '/gists/' + syncCfg.gistId + '/commits?per_page=20');
+        return r.map(function(c){ return { id: c.version, date: c.committed_at }; });
+      },
+      async restore(id){
+        var r = await gh('GET', '/gists/' + syncCfg.gistId + '/' + id);
+        var f = r.files && r.files['kada.json'];
+        return f ? JSON.parse(f.content) : null;
+      }
+    }
+  };
+
+  async function syncNow(silent){
+    if(!syncReady() || syncBusy) return false;
+    var p = Providers[syncCfg.provider];
+    if(!p) return false;
+    syncBusy = true;
+    try{
+      var remote = null;
+      try{ remote = await p.pull(); }catch(e){ if(!silent) throw e; }
+      var merged = mergeDocs(state, remote);
+      apply(merged);
+      await p.push(merged);
+      syncCfg.lastSync = Date.now();
+      saveSyncCfg();
+      save(); todayDraft(); render();
+      if(!silent) toast('Синхронизировано');
+      return true;
+    }catch(e){
+      if(!silent) toast('Ошибка: ' + e.message);
+      return false;
+    }finally{
+      syncBusy = false;
+    }
+  }
+  function scheduleSync(){
+    if(!syncReady()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){ syncNow(true); }, 2500);
+  }
+
+  async function connectGist(token, gistId){
+    syncCfg.provider = 'gist';
+    syncCfg.token = token.trim();
+    syncCfg.login = await Providers.gist.whoami();
+    if(gistId && gistId.trim()){
+      syncCfg.gistId = gistId.trim();
+    }else{
+      syncCfg.gistId = await Providers.gist.create(buildDoc());
+    }
+    saveSyncCfg();
+    await syncNow(true);
+    toast('Подключено: @' + syncCfg.login);
+  }
+  function disconnectSync(){
+    syncCfg = { provider:'gist', token:'', gistId:'', login:'', lastSync:0 };
+    saveSyncCfg();
+    render();
+  }
+
+  function syncCardHTML(){
+    if(!syncReady()){
+      return '<h2>Синхронизация</h2><div class="card">' +
+        '<div class="hint" style="margin-top:0">Обмен данными между телефоном и компьютером через секретный GitHub Gist. Нужен токен с правом <b>gist</b>: ' +
+        'github.com → Settings → Developer settings → Personal access tokens → Generate new token (classic) → отметьте «gist».</div>' +
+        '<label>Токен GitHub</label><input type="password" id="ghToken" placeholder="ghp_..." autocomplete="off">' +
+        '<label>ID существующего гиста (необязательно)</label><input type="text" id="ghGist" placeholder="оставьте пустым для нового">' +
+        '<div style="height:12px"></div>' +
+        '<button class="btn" id="ghConnect">Подключить</button>' +
+      '</div>';
+    }
+    var last = syncCfg.lastSync ? new Date(syncCfg.lastSync).toLocaleString('ru-RU') : 'ещё не было';
+    return '<h2>Синхронизация</h2><div class="card">' +
+      '<div class="syncbox">GitHub: <b>@' + esc(syncCfg.login || '') + '</b><br>' +
+      (state.settings.name ? 'Профиль: <b>' + esc(state.settings.name) + '</b><br>' : '') +
+      'Гист: <code>' + esc(syncCfg.gistId) + '</code><br>' +
+      'Последняя синхронизация: ' + last + '</div>' +
+      '<div style="height:12px"></div>' +
+      '<button class="btn" id="ghSync">Синхронизировать</button>' +
+      '<div style="height:10px"></div>' +
+      '<button class="btn ghost" id="ghHistory">История версий</button>' +
+      '<div style="height:10px"></div>' +
+      '<button class="btn ghost" id="ghOff">Отключить</button>' +
+    '</div>';
+  }
+
+  function syncModalHTML(){
+    var m = ui.syncModal;
+    var rows = '';
+    if(!m.items){
+      rows = '<div class="empty">Загрузка…</div>';
+    }else if(!m.items.length){
+      rows = '<div class="empty">Версий пока нет.</div>';
+    }else{
+      rows = m.items.map(function(it){
+        var dt = new Date(it.date).toLocaleString('ru-RU');
+        return '<div class="day"><div class="d">' + dt + '</div>' +
+          '<button data-rev="' + esc(it.id) + '">Восстановить</button></div>';
+      }).join('');
+    }
+    return '<div class="modal" id="syncModal"><div class="sheet">' +
+      '<h3>История версий</h3>' +
+      '<div class="hint" style="margin-top:0">Восстановление заменит текущие данные выбранной версией.</div>' +
+      rows +
+      '<div class="actions"><button class="btn ghost" id="smClose">Закрыть</button></div>' +
+    '</div></div>';
+  }
+
+  function bindSyncModal(){
+    document.getElementById('smClose').addEventListener('click', function(){ ui.syncModal = null; render(); });
+    document.getElementById('syncModal').addEventListener('click', function(e){
+      if(e.target.id === 'syncModal'){ ui.syncModal = null; render(); }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rev]'), function(b){
+      b.addEventListener('click', async function(){
+        try{
+          var doc = await Providers.gist.restore(b.dataset.rev);
+          if(!doc) throw new Error('пустая версия');
+          var who = (doc.settings && doc.settings.name) || '';
+          if(!confirm('Восстановить версию' + (who ? ' пользователя «' + who + '»' : '') +
+            '? Текущие данные будут заменены.')) return;
+          apply(doc);
+          state.settingsUpdatedAt = doc.settingsUpdatedAt || Date.now();
+          await Providers.gist.push(buildDoc());
+          ui.syncModal = null;
+          save(); todayDraft(); toast('Восстановлено'); render();
+        }catch(e){ toast('Ошибка: ' + e.message); }
+      });
+    });
+  }
+
+  function settingsHTML(){
+
+    var s = state.settings;
+    var c = C.compute(s);
+    return '' +
+    '<header><div class="wrap"><h1>Настройки</h1><div class="sub">Расчёт и данные</div></div></header>' +
+    '<div class="wrap"><div class="card">' +
+      '<form id="setForm">' +
+        '<label>Имя</label><input type="text" name="name" value="' + esc(s.name||'') + '" placeholder="как к вам обращаться" autocomplete="given-name">' +
+        '<label>Дата рождения</label><input type="date" name="birth" value="' + (s.birth||'') + '">' +
+        '<label>Возраст булюга (лунных лет)</label><input type="number" name="age" min="9" max="20" step="1" value="' + (s.age||15) + '">' +
+        '<label>Совершеннолетие (пусто = 15 лунных лет)</label><input type="date" name="bulugh" value="' + (s.bulugh||'') + '">' +
+        '<label>Начало чтения намаза</label><input type="date" name="start" value="' + (s.start||'') + '">' +
+        '<div class="check"><input type="checkbox" id="v2" name="vitr" ' + (s.vitr?'checked':'') + '><label for="v2" style="margin:0">Учитывать витр</label></div>' +
+        '<label>Темп плана, када в день</label><input type="number" name="pace" min="1" max="1000" step="1" value="' + (s.pace||18) + '">' +
+        '<div class="preview" id="setPreview"></div>' +
+        '<div style="height:14px"></div>' +
+        '<button class="btn" type="submit">Сохранить настройки</button>' +
+      '</form>' +
+    '</div>' +
+    '<h2>Приложение</h2>' +
+    '<div class="card">' +
+      '<div class="hint" style="margin-top:0">Хранилище: <b id="storeMode">' + (storageMode === 'IndexedDB' ? 'IndexedDB' : storageMode === 'localStorage' ? 'localStorage' : 'память браузера') + '</b></div>' +
+      '<div class="hint">Работает офлайн. Установите на домашний экран, чтобы открывать как обычное приложение.</div>' +
+      '<div style="height:10px"></div>' +
+      '<button class="btn ghost" id="installBtn" style="display:none">Установить на устройство</button>' +
+    '</div>' +
+    syncCardHTML() +
+    '<h2>Данные</h2>' +
+    '<div class="card">' +
+      '<div class="hint" style="margin-top:0">JSON — полная копия для восстановления. CSV — таблица для Excel.</div>' +
+      '<div style="height:12px"></div>' +
+      '<button class="btn ghost" id="expJson">Скачать JSON</button>' +
+      '<div style="height:10px"></div>' +
+      '<button class="btn ghost" id="expCsv">Скачать CSV</button>' +
+      '<div style="height:10px"></div>' +
+      '<label class="btn ghost" style="cursor:pointer">Загрузить JSON<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label>' +
+      '<div style="height:10px"></div>' +
+      '<button class="btn danger" id="reset">Сбросить всё</button>' +
+    '</div>' +
+    '<div class="hint" style="margin:14px 4px 30px">Данные хранятся в этом браузере. Делайте экспорт JSON, чтобы не потерять историю, и переносите её между устройствами через файл.</div>' +
+    '</div>';
+  }
+
+  function bindSettings(){
+    var form = document.getElementById('setForm');
+    function preview(){
+      var s = Object.assign({}, state.settings, {
+        birth: form.birth.value, age: Number(form.age.value)||15,
+        bulugh: form.bulugh.value, start: form.start.value,
+        vitr: form.vitr.checked
+      });
+      var c = C.compute(s);
+      var el = document.getElementById('setPreview');
+      if(!c.bulugh || !c.start){ el.textContent = 'Укажите даты'; return; }
+      el.textContent = 'Булюг: ' + C.fmt(c.bulugh) + ' · ' + nf(c.days) + ' дней · ' + nf(c.total) + ' када';
+    }
+    form.addEventListener('input', preview);
+    preview();
+
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      state.settings.name = (form.name.value || '').trim();
+      state.settings.birth = form.birth.value;
+      state.settings.age = Number(form.age.value) || 15;
+      state.settings.bulugh = form.bulugh.value;
+      state.settings.start = form.start.value;
+      state.settings.vitr = form.vitr.checked;
+      state.settings.pace = Math.max(1, Number(form.pace.value) || 18);
+      state.settingsUpdatedAt = Date.now();
+      save(); scheduleSync(); toast('Настройки сохранены'); render();
+    });
+
+    var ghConnect = document.getElementById('ghConnect');
+    if(ghConnect) ghConnect.addEventListener('click', async function(){
+      var token = document.getElementById('ghToken').value.trim();
+      var gid = document.getElementById('ghGist').value.trim();
+      if(!token){ toast('Введите токен'); return; }
+      ghConnect.disabled = true;
+      try{ await connectGist(token, gid); render(); }
+      catch(e){ toast('Ошибка: ' + e.message); ghConnect.disabled = false; }
+    });
+    var ghSync = document.getElementById('ghSync');
+    if(ghSync) ghSync.addEventListener('click', function(){ syncNow(false); });
+    var ghHistory = document.getElementById('ghHistory');
+    if(ghHistory) ghHistory.addEventListener('click', async function(){
+      ui.syncModal = { items:null };
+      render();
+      try{
+        var items = await Providers.gist.history();
+        ui.syncModal = { items: items };
+      }catch(e){ ui.syncModal = { items: [] }; toast('Ошибка: ' + e.message); }
+      render();
+    });
+    var ghOff = document.getElementById('ghOff');
+    if(ghOff) ghOff.addEventListener('click', function(){
+      if(confirm('Отключить синхронизацию? Данные на устройстве останутся.')) disconnectSync();
+    });
+
+    var ib = document.getElementById('installBtn');
+    if(ib){
+      if(deferredPrompt){
+        ib.style.display = 'block';
+        ib.addEventListener('click', function(){
+          if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt = null; }
+          ib.style.display = 'none';
+        });
+      }else{
+        ib.style.display = 'none';
+      }
+    }
+
+    document.getElementById('expJson').addEventListener('click', function(){
+      var doc = buildDoc();
+      doc.meta = { name: state.settings.name || '', exportedAt: new Date().toISOString() };
+      var d = new Date();
+      var p = function(n){ return String(n).padStart(2, '0'); };
+      var name = 'kada-backup-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '.json';
+      download(name, JSON.stringify(doc, null, 2), 'application/json');
+    });
+    document.getElementById('expCsv').addEventListener('click', function(){
+      var lines = ['Дата;Фаджр;Зухр;Аср;Магриб;Иша;Витр;Итого'];
+      Object.keys(state.journal).sort().forEach(function(d){
+        var r = state.journal[d];
+        var sum = r.reduce(function(a,b){ return a + Number(b||0); }, 0);
+        lines.push([d.split('-').reverse().join('.'), r[0]||0, r[1]||0, r[2]||0, r[3]||0, r[4]||0, r[5]||0, sum].join(';'));
+      });
+      download('kada-journal.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv');
+    });
+    document.getElementById('impFile').addEventListener('change', function(e){
+      var f = e.target.files[0];
+      if(!f) return;
+      var rd = new FileReader();
+      rd.onload = function(){
+        try{
+          var obj = JSON.parse(rd.result);
+          if(!obj.settings || !obj.journal) throw new Error('bad');
+          var who = (obj.meta && obj.meta.name) || obj.settings.name || '';
+          var when = (obj.meta && obj.meta.exportedAt) ? new Date(obj.meta.exportedAt).toLocaleString('ru-RU') : '';
+          var msg = 'Загрузить данные' + (who ? ' пользователя «' + who + '»' : '') +
+            (when ? ' от ' + when : '') + '? Текущие записи будут заменены.';
+          if(!confirm(msg)) return;
+          apply(obj);
+          todayDraft();
+          save(); toast('Загружено'); render();
+        }catch(err){ toast('Неверный файл'); }
+      };
+      rd.readAsText(f);
+    });
+    document.getElementById('reset').addEventListener('click', function(){
+      if(confirm('Удалить все данные на этом устройстве? Синхронизация будет отключена, копия в гисте останется.')){
+        localStorage.removeItem(KEY);
+        localStorage.removeItem(SYNC_KEY);
+        syncCfg = { provider:'gist', token:'', gistId:'', login:'', lastSync:0 };
+        state.settings = { name:'', birth:'', age:15, bulugh:'', start:'', vitr:true, pace:18 };
+        state.settingsUpdatedAt = 0;
+        state.journal = {};
+        state.stamps = {};
+        state.deleted = {};
+        todayDraft();
+        ui.tab = 'today'; render();
+      }
+    });
+  }
+
+  function download(name, text, type){
+    var blob = new Blob([text], {type: type + ';charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  // demo mode for screenshots: #demo seeds in-memory data, nothing is saved
+  function seedDemo(){
+    state.settings = { name:'Наиль', birth:'1975-02-01', age:15, bulugh:'', start:'2026-05-25', vitr:true, pace:18 };
+    state.settingsUpdatedAt = Date.now();
+    var t = C.today();
+    var j = {}, s = {};
+    var plan = [3,3,3,3,3,3];
+    for(var i=6;i>=1;i--){
+      var iso = C.toISO(C.addDays(t, -i));
+      j[iso] = [2,3,1,2,2,1];
+      s[iso] = Date.now() - i * 86400000;
+    }
+    j[C.toISO(t)] = plan;
+    s[C.toISO(t)] = Date.now();
+    state.journal = j;
+    state.stamps = s;
+    state.deleted = {};
+  }
+
+  document.getElementById('nav').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-tab]');
+    if(!b) return;
+    ui.tab = b.dataset.tab;
+    render();
+  });
+
+  if('serviceWorker' in navigator && location.protocol !== 'file:'){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+
+  (async function boot(){
+    loadSyncCfg();
+    await load();
+    if(location.hash.indexOf('#demo') === 0 && !state.settings.birth){
+      seedDemo();
+      var parts = location.hash.split('-');
+      if(parts[1] === 'journal' || parts[1] === 'settings' || parts[1] === 'history') ui.tab = parts[1];
+    }
+    todayDraft();
+    render();
+    if(syncReady()) syncNow(true);
+  })();
+})();
+</script>
+</body>
+</html>
