@@ -331,7 +331,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '15';
+  var APP_VERSION = '16';
   var KEY = 'kada.v1';
 
   var state = {
@@ -785,7 +785,7 @@
   // ---------------- sync (pluggable providers) ----------------
   var SYNC_KEY = 'kada.sync.v1';
   var syncCfg = { provider:'gist', token:'', gistId:'', login:'', lastSync:0 };
-  var syncBusy = false, syncTimer = null;
+  var syncBusy = false, syncTimer = null, syncStarted = 0;
 
   function loadSyncCfg(){
     try{
@@ -833,15 +833,25 @@
   }
 
   async function gh(method, path, body){
-    var res = await fetch('https://api.github.com' + path, {
-      method: method,
-      headers: {
-        'Authorization': 'Bearer ' + syncCfg.token,
-        'Accept': 'application/vnd.github+json',
-        'Content-Type': 'application/json'
-      },
-      body: body ? JSON.stringify(body) : undefined
-    });
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 15000) : null;
+    var res;
+    try{
+      res = await fetch('https://api.github.com' + path, {
+        method: method,
+        headers: {
+          'Authorization': 'Bearer ' + syncCfg.token,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: ctrl ? ctrl.signal : undefined
+      });
+    }catch(e){
+      if(timer) clearTimeout(timer);
+      throw new Error(e && e.name === 'AbortError' ? 'таймаут сети' : (e.message || 'сеть недоступна'));
+    }
+    if(timer) clearTimeout(timer);
     if(!res.ok){
       var msg = '';
       try{ msg = (await res.json()).message || ''; }catch(e){}
@@ -901,10 +911,18 @@
 
   var lastSyncError = null;
   async function syncNow(silent){
-    if(!syncReady() || syncBusy) return false;
+    if(!syncReady()) return false;
+    if(syncBusy){
+      if(syncStarted && Date.now() - syncStarted > 45000){
+        syncBusy = false;
+      }else{
+        if(!silent) toast('Синхронизация уже выполняется');
+        return false;
+      }
+    }
     var p = Providers[syncCfg.provider];
     if(!p) return false;
-    syncBusy = true;
+    syncBusy = true; syncStarted = Date.now();
     try{
       var remote;
       try{
