@@ -331,7 +331,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '17';
+  var APP_VERSION = '18';
   var KEY = 'kada.v1';
 
   var state = {
@@ -786,7 +786,7 @@
 
   // ---------------- sync (pluggable providers) ----------------
   var SYNC_KEY = 'kada.sync.v1';
-  var syncCfg = { provider:'gist', token:'', gistId:'', login:'', lastSync:0 };
+  var syncCfg = { provider:'gist', token:'', gistId:'', login:'', lastSync:0, lastError:'' };
   var syncBusy = false, syncTimer = null, syncStarted = 0;
 
   function loadSyncCfg(){
@@ -907,6 +907,15 @@
         var r = await gh('GET', '/gists/' + syncCfg.gistId + '/' + id);
         var f = r.files && r.files['kada.json'];
         return f ? JSON.parse(f.content) : null;
+      },
+      async info(){
+        var r = await gh('GET', '/gists/' + syncCfg.gistId);
+        var f = r.files && r.files['kada.json'];
+        var doc = null;
+        if(f && f.content){
+          try{ doc = JSON.parse(f.content); }catch(e){ doc = null; }
+        }
+        return { doc: doc, updatedAt: r.updated_at };
       }
     }
   };
@@ -931,13 +940,17 @@
         remote = await p.pull();
       }catch(e){
         lastSyncError = e;
+        syncCfg.lastError = e.message || String(e);
+        saveSyncCfg();
         if(!silent) toast('Ошибка чтения: ' + e.message);
+        render();
         return false;
       }
       var merged = mergeDocs(state, remote);
       apply(merged);
       await p.push(merged);
       lastSyncError = null;
+      syncCfg.lastError = '';
       syncCfg.lastSync = Date.now();
       saveSyncCfg();
       save(); todayDraft(); render();
@@ -945,7 +958,10 @@
       return true;
     }catch(e){
       lastSyncError = e;
+      syncCfg.lastError = e.message || String(e);
+      saveSyncCfg();
       if(!silent) toast('Ошибка: ' + e.message);
+      render();
       return false;
     }finally{
       syncBusy = false;
@@ -992,11 +1008,16 @@
       '</div>';
     }
     var last = syncCfg.lastSync ? new Date(syncCfg.lastSync).toLocaleString('ru-RU') : 'ещё не было';
+    var localDays = Object.keys(state.journal || {}).filter(function(d){
+      return (state.journal[d] || []).some(function(v){ return Number(v) > 0; });
+    }).length;
     return '<h2>Синхронизация</h2><div class="card">' +
       '<div class="syncbox">GitHub: <b>@' + esc(syncCfg.login || '') + '</b><br>' +
       (state.settings.name ? 'Профиль: <b>' + esc(state.settings.name) + '</b><br>' : '') +
       'Гист: <code>' + esc(syncCfg.gistId) + '</code><br>' +
       'Последняя синхронизация: ' + last + '</div>' +
+      '<div class="syncbox" id="cloudInfo">В облаке: проверяю…<br>Локально: ' + localDays + ' дн.</div>' +
+      (syncCfg.lastError ? '<div class="hint" style="color:var(--red); margin-top:8px">Последняя ошибка: ' + esc(syncCfg.lastError) + '</div>' : '') +
       '<div style="height:12px"></div>' +
       '<button class="btn" id="ghSync">Синхронизировать</button>' +
       '<div style="height:10px"></div>' +
@@ -1004,6 +1025,30 @@
       '<div style="height:10px"></div>' +
       '<button class="btn ghost" id="ghOff">Отключить</button>' +
     '</div>';
+  }
+
+  async function refreshCloudInfo(){
+    var el = document.getElementById('cloudInfo');
+    if(!el || !syncReady()) return;
+    try{
+      var info = await Providers.gist.info();
+      var doc = info.doc || {};
+      var j = doc.journal || {};
+      var days = Object.keys(j).filter(function(d){
+        return (j[d] || []).some(function(v){ return Number(v) > 0; });
+      }).length;
+      var when = info.updatedAt ? new Date(info.updatedAt).toLocaleString('ru-RU') : 'неизвестно';
+      var localDays = Object.keys(state.journal || {}).filter(function(d){
+        return (state.journal[d] || []).some(function(v){ return Number(v) > 0; });
+      }).length;
+      var diff = days !== localDays ? ' <b style="color:var(--red)">≠ локально</b>' : ' <b style="color:var(--green)">= локально</b>';
+      el.innerHTML = 'В облаке: <b>' + days + ' дн.</b> · обновлено ' + when + diff + '<br>Локально: ' + localDays + ' дн.';
+    }catch(e){
+      el.innerHTML = 'В облаке: не удалось прочитать (' + esc(e.message) + ')<br>Локально: ' +
+        Object.keys(state.journal || {}).filter(function(d){
+          return (state.journal[d] || []).some(function(v){ return Number(v) > 0; });
+        }).length + ' дн.';
+    }
   }
 
   function syncModalHTML(){
@@ -1150,6 +1195,7 @@
     if(ghOff) ghOff.addEventListener('click', function(){
       if(confirm('Отключить синхронизацию? Данные на устройстве останутся.')) disconnectSync();
     });
+    if(syncReady()) refreshCloudInfo();
 
     var ib = document.getElementById('installBtn');
     if(ib){
