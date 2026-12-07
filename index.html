@@ -255,9 +255,14 @@
       out.deleted = Object.assign({}, local.deleted || {});
       return out;
     }
-    if((remote.settingsUpdatedAt || 0) > (local.settingsUpdatedAt || 0)){
+    var localInited = !!(local.settings && local.settings.birth);
+    var remoteInited = !!(remote.settings && remote.settings.birth);
+    var takeRemote = false;
+    if(remoteInited && !localInited) takeRemote = true;
+    else if(remoteInited && (remote.settingsUpdatedAt || 0) > (local.settingsUpdatedAt || 0)) takeRemote = true;
+    if(takeRemote){
       out.settings = remote.settings;
-      out.settingsUpdatedAt = remote.settingsUpdatedAt || 0;
+      out.settingsUpdatedAt = remote.settingsUpdatedAt || Date.now();
     }
     var dates = {};
     [local.journal, local.stamps, local.deleted,
@@ -298,6 +303,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
+  var APP_VERSION = '11';
   var KEY = 'kada.v1';
 
   var state = {
@@ -815,7 +821,7 @@
       async find(){
         var list = await gh('GET', '/gists?per_page=100');
         var hits = (list || []).filter(function(g){
-          return g && g.files && g.files['kada.json'];
+          return g && g.files && g.files['kada.json'] && g.description === 'Kada namaz backup';
         });
         hits.sort(function(a, b){ return new Date(b.updated_at) - new Date(a.updated_at); });
         return hits.length ? hits[0].id : null;
@@ -826,7 +832,11 @@
         if(!f) return null;
         var content = f.content;
         if(f.truncated && f.raw_url){ content = await (await fetch(f.raw_url)).text(); }
-        return JSON.parse(content);
+        var doc = JSON.parse(content);
+        if(!doc || typeof doc !== 'object' || (!doc.settings && !doc.journal)){
+          throw new Error('в гисте данные другого приложения — укажите другой ID');
+        }
+        return doc;
       },
       async push(doc){
         await gh('PATCH', '/gists/' + syncCfg.gistId, {
@@ -845,23 +855,32 @@
     }
   };
 
+  var lastSyncError = null;
   async function syncNow(silent){
     if(!syncReady() || syncBusy) return false;
     var p = Providers[syncCfg.provider];
     if(!p) return false;
     syncBusy = true;
     try{
-      var remote = null;
-      try{ remote = await p.pull(); }catch(e){ if(!silent) throw e; }
+      var remote;
+      try{
+        remote = await p.pull();
+      }catch(e){
+        lastSyncError = e;
+        if(!silent) toast('Ошибка чтения: ' + e.message);
+        return false;
+      }
       var merged = mergeDocs(state, remote);
       apply(merged);
       await p.push(merged);
+      lastSyncError = null;
       syncCfg.lastSync = Date.now();
       saveSyncCfg();
       save(); todayDraft(); render();
       if(!silent) toast('Синхронизировано');
       return true;
     }catch(e){
+      lastSyncError = e;
       if(!silent) toast('Ошибка: ' + e.message);
       return false;
     }finally{
@@ -885,7 +904,10 @@
       syncCfg.gistId = found || await Providers.gist.create(buildDoc());
     }
     saveSyncCfg();
-    await syncNow(true);
+    var ok = await syncNow(true);
+    if(!ok){
+      throw (lastSyncError || new Error('не удалось прочитать гист'));
+    }
     toast('Подключено: @' + syncCfg.login);
   }
   function disconnectSync(){
@@ -989,6 +1011,7 @@
     '<div class="card">' +
       '<div class="hint" style="margin-top:0">Хранилище: <b id="storeMode">' + (storageMode === 'IndexedDB' ? 'IndexedDB' : storageMode === 'localStorage' ? 'localStorage' : 'память браузера') + '</b></div>' +
       '<div class="hint">Работает офлайн. Установите на домашний экран, чтобы открывать как обычное приложение.</div>' +
+      '<div class="hint">Версия приложения: <b>' + APP_VERSION + '</b></div>' +
       '<div style="height:10px"></div>' +
       '<button class="btn ghost" id="installBtn" style="display:none">Установить на устройство</button>' +
     '</div>' +
