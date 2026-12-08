@@ -193,7 +193,6 @@
     var st = parseISO(s.start);
     var days = (bl && st && st > bl) ? diffDays(bl, st) : 0;
     var perDay = s.vitr ? 6 : 5;
-    var adjust = s.adjust || [0,0,0,0,0,0];
     var total = days * perDay;
 
     var done = [0,0,0,0,0,0];
@@ -205,11 +204,11 @@
     if(!s.vitr) done[5] = 0;
 
     var perPrayer = done.map(function(v,i){
-      var t = (i === 5 && !s.vitr) ? 0 : days + (Number(adjust[i]) || 0);
+      var t = (i === 5 && !s.vitr) ? 0 : days;
       return { done: v, total: t, left: Math.max(0, t - v) };
     });
     var totalDone = done.reduce(function(a,c){ return a + c; }, 0);
-    var remaining = Math.max(0, perPrayer.reduce(function(a,p){ return a + p.left; }, 0));
+    var remaining = Math.max(0, total - totalDone);
     return {
       birth: b, bulugh: bl, start: st,
       days: days, perDay: perDay, total: total,
@@ -271,8 +270,7 @@
     var out = {
       settings: local.settings,
       settingsUpdatedAt: local.settingsUpdatedAt || 0,
-      journal: {}, stamps: {}, deleted: {},
-    adjust: [0,0,0,0,0,0], adjustStamps: [0,0,0,0,0,0]
+      journal: {}, stamps: {}, deleted: {}
     };
     if(!remote){
       out.journal = Object.assign({}, local.journal || {});
@@ -331,21 +329,6 @@
     Object.keys(out.journal).forEach(function(d){
       if(!out.stamps[d]) out.stamps[d] = 1;
     });
-    out.adjust = [0,0,0,0,0,0];
-    out.adjustStamps = [0,0,0,0,0,0];
-    for(var ai = 0; ai < 6; ai++){
-      var la = ((local.adjust || [])[ai] || 0);
-      var ra = ((remote.adjust || [])[ai] || 0);
-      var lst = ((local.adjustStamps || [])[ai] || 0);
-      var rst = ((remote.adjustStamps || [])[ai] || 0);
-      if(rst > lst){
-        out.adjust[ai] = ra;
-        out.adjustStamps[ai] = rst;
-      }else{
-        out.adjust[ai] = la;
-        out.adjustStamps[ai] = lst;
-      }
-    }
     return out;
   }
 
@@ -365,7 +348,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '22';
+  var APP_VERSION = '23';
   var KEY = 'kada.v1';
 
   var state = {
@@ -421,8 +404,6 @@
     if(obj.journal) state.journal = obj.journal;
     if(obj.stamps) state.stamps = obj.stamps;
     if(obj.deleted) state.deleted = obj.deleted;
-    if(obj.adjust) state.adjust = obj.adjust;
-    if(obj.adjustStamps) state.adjustStamps = obj.adjustStamps;
     if(obj.settingsUpdatedAt) state.settingsUpdatedAt = obj.settingsUpdatedAt;
   }
   function withTimeout(p, ms){
@@ -461,7 +442,7 @@
   function nf(n){ return Math.round(n).toLocaleString('ru-RU'); }
 
   function isSetup(){ return !state.settings.birth || !state.settings.start; }
-  function model(){ return Object.assign({}, state.settings, { journal: state.journal, adjust: state.adjust }); }
+  function model(){ return Object.assign({}, state.settings, { journal: state.journal }); }
 
   function todayDraft(){
     var iso = C.toISO(C.today());
@@ -573,13 +554,12 @@
     var saved = state.journal[iso] || [0, 0, 0, 0, 0, 0];
 
     var prayersHTML = C.PRAYERS.map(function(name, i){
-      var total = c.perPrayer[i].total;
+      var total = (i === 5 && !state.settings.vitr) ? 0 : c.days;
       var doneBefore = c.perPrayer[i].done - Number(saved[i] || 0);
       var base = Math.max(0, total - doneBefore);
       var left = Math.max(0, base - ui.draft[i]);
-      var adj = Number((state.adjust || [])[i] || 0);
       return '<div class="prayer"><div><div class="name">' + name + '</div>' +
-        '<div class="note">сегодня: ' + ui.draft[i] + (adj ? ' · +' + adj + ' в долг' : '') + '</div></div>' +
+        '<div class="note">сегодня: ' + ui.draft[i] + '</div></div>' +
         '<div class="stepper"><button data-step="' + i + '" data-d="-1">−</button>' +
         '<div class="val" id="val' + i + '" data-base="' + base + '">' + left + '</div>' +
         '<button data-step="' + i + '" data-d="1">+</button></div></div>';
@@ -603,6 +583,17 @@
   }
 
   function bindToday(){
+    var iso = C.toISO(C.today());
+    function persistToday(){
+      if(ui.draft.every(function(v){ return v === 0; })){
+        if(state.journal[iso]){ delete state.journal[iso]; state.deleted[iso] = Date.now(); }
+      }else{
+        state.journal[iso] = ui.draft.slice();
+        state.stamps[iso] = Date.now();
+        delete state.deleted[iso];
+      }
+      save(); scheduleSync();
+    }
     Array.prototype.forEach.call(document.querySelectorAll('[data-step]'), function(b){
       b.addEventListener('click', function(){
         var i = Number(b.dataset.step), d = Number(b.dataset.d);
@@ -613,17 +604,12 @@
           if(base - ui.draft[i] <= 0) return;
           ui.draft[i] += 1;
         }else{
-          if(!state.adjust) state.adjust = [0,0,0,0,0,0];
-          if(!state.adjustStamps) state.adjustStamps = [0,0,0,0,0,0];
-          state.adjust[i] = (Number(state.adjust[i]) || 0) + 1;
-          state.adjustStamps[i] = Date.now();
-          base += 1;
-          valEl.dataset.base = base;
-          save(); scheduleSync();
+          if(ui.draft[i] <= 0) return;
+          ui.draft[i] -= 1;
         }
         valEl.textContent = Math.max(0, base - ui.draft[i]);
-        var adj = Number((state.adjust || [])[i] || 0);
-        if(note) note.textContent = 'сегодня: ' + ui.draft[i] + (adj ? ' · +' + adj + ' в долг' : '');
+        if(note) note.textContent = 'сегодня: ' + ui.draft[i];
+        persistToday();
       });
     });
     var saveBtn = document.getElementById('saveToday');
@@ -882,9 +868,7 @@
       settingsUpdatedAt: state.settingsUpdatedAt || 0,
       journal: state.journal,
       stamps: stamps,
-      deleted: state.deleted || {},
-      adjust: state.adjust || [0,0,0,0,0,0],
-      adjustStamps: state.adjustStamps || [0,0,0,0,0,0]
+      deleted: state.deleted || {}
     };
   }
 
@@ -1111,7 +1095,7 @@
       var localDays = Object.keys(state.journal || {}).filter(function(d){
         return (state.journal[d] || []).some(function(v){ return Number(v) > 0; });
       }).length;
-      var same = C.sameJournal(j, state.journal) && JSON.stringify(doc.adjust || []) === JSON.stringify(state.adjust || []);
+      var same = C.sameJournal(j, state.journal);
       var diff = same ? ' <b style="color:var(--green)">= локально</b>' : ' <b style="color:var(--red)">≠ локально</b>';
       el.innerHTML = 'В облаке: <b>' + days + ' дн.</b> · обновлено ' + when + diff + '<br>Локально: ' + localDays + ' дн.';
     }catch(e){
@@ -1328,8 +1312,6 @@
         state.journal = {};
         state.stamps = {};
         state.deleted = {};
-        state.adjust = [0,0,0,0,0,0];
-        state.adjustStamps = [0,0,0,0,0,0];
         todayDraft();
         ui.tab = 'today'; render();
       }
@@ -1362,8 +1344,6 @@
     state.journal = j;
     state.stamps = s;
     state.deleted = {};
-    state.adjust = [2,0,0,0,0,0];
-    state.adjustStamps = [Date.now(),0,0,0,0,0];
   }
 
   document.getElementById('nav').addEventListener('click', function(e){
