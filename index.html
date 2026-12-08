@@ -47,6 +47,11 @@
   .prayer .name{font-weight:600}
   .prayer .note{font-size:12px; color:var(--muted)}
   .prayer .delta{color:var(--muted); font-weight:700; font-size:13px}
+  .acts{display:flex; justify-content:center; gap:26px; margin-top:16px}
+  .okbtn, .xbtn{width:52px; height:52px; border-radius:16px; border:none; font-size:24px; color:#fff; cursor:pointer; line-height:1}
+  .okbtn{background:#2e7d32}
+  .xbtn{background:#c62828}
+  .okbtn:active, .xbtn:active{transform:translateY(1px)}
   .stepper{display:flex; align-items:center; gap:8px}
   .stepper button{
     width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:#f7f9fc;
@@ -365,7 +370,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '25';
+  var APP_VERSION = '26';
   var KEY = 'kada.v1';
 
   var state = {
@@ -377,7 +382,7 @@
     adjust: [0,0,0,0,0,0],
     adjustStamps: [0,0,0,0,0,0]
   };
-  var ui = { tab:'today', draft:[0,0,0,0,0,0], modal:null, syncModal:null, toast:'', month:null };
+  var ui = { tab:'today', draft:[0,0,0,0,0,0], pending:[0,0,0,0,0,0], modal:null, syncModal:null, toast:'', month:null };
   var db = null, storageMode = 'memory';
   var deferredPrompt = null;
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt = e; });
@@ -571,20 +576,17 @@
 
   function todayHTML(){
     var c = C.compute(model());
-    var iso = C.toISO(C.today());
-    var saved = state.journal[iso] || [0, 0, 0, 0, 0, 0];
 
     var prayersHTML = C.PRAYERS.map(function(name, i){
-      var total = c.perPrayer[i].total;
-      var doneBefore = c.perPrayer[i].done - Number(saved[i] || 0);
-      var base = Math.max(0, total - doneBefore);
-      var left = Math.max(0, base - ui.draft[i]);
-      var adj = Number((state.adjust || [])[i] || 0);
-      return '<div class="prayer"><div><div class="name">' + name + '</div></div>' +
+      var left = Math.max(0, c.perPrayer[i].left + ui.pending[i]);
+      var badge = ui.pending[i] ? ' <span class="delta">(' + (ui.pending[i] > 0 ? '+' : '') + ui.pending[i] + ')</span>' : '';
+      return '<div class="prayer"><div><div class="name">' + name + badge + '</div></div>' +
         '<div class="stepper"><button data-step="' + i + '" data-d="-1">−</button>' +
-        '<div class="val" id="val' + i + '" data-base="' + base + '">' + left + '</div>' +
+        '<div class="val" id="val' + i + '">' + left + '</div>' +
         '<button data-step="' + i + '" data-d="1">+</button></div></div>';
     }).join('');
+
+    var hasPending = ui.pending.some(function(v){ return v !== 0; });
 
     return '' +
     '<header><div class="wrap">' +
@@ -594,59 +596,67 @@
     '<div class="wrap">' +
       '<div class="card">' +
         '<div class="row"><div><div class="name" style="font-weight:700">Сегодня</div>' +
-        '<div class="muted">Осталось долга · нажмите «−», когда прочитали</div></div></div>' +
+        '<div class="muted">' + (hasPending ? 'Есть несохранённые изменения' : 'Осталось долга · нажмите «−», когда прочитали') + '</div></div></div>' +
         '<div style="margin-top:6px">' + prayersHTML + '</div>' +
-        '<div style="height:14px"></div>' +
-        '<button class="btn" id="saveToday">Сохранить день</button>' +
+        '<div class="acts">' +
+          '<button class="okbtn" id="applyPending" title="Сохранить">✓</button>' +
+          '<button class="xbtn" id="discardPending" title="Отменить">✗</button>' +
+        '</div>' +
       '</div>' +
       '<div style="height:10px"></div>' +
     '</div>';
   }
 
-  function bindToday(){
+  function applyPending(){
     var iso = C.toISO(C.today());
-    function persistToday(){
-      if(ui.draft.every(function(v){ return v === 0; })){
-        if(state.journal[iso]){ delete state.journal[iso]; state.deleted[iso] = Date.now(); }
+    var row = (state.journal[iso] || [0,0,0,0,0,0]).slice(0, 6);
+    while(row.length < 6) row.push(0);
+    var c = C.compute(model());
+    var rowChanged = false;
+    for(var i = 0; i < 6; i++){
+      var p = Number(ui.pending[i] || 0);
+      if(!p) continue;
+      if(p > 0){
+        state.adjust[i] = (Number(state.adjust[i]) || 0) + p;
+        state.adjustStamps[i] = Date.now();
       }else{
-        state.journal[iso] = ui.draft.slice();
-        state.stamps[iso] = Date.now();
-        delete state.deleted[iso];
+        var add = Math.min(-p, c.perPrayer[i].left);
+        if(add > 0){ row[i] = Number(row[i] || 0) + add; rowChanged = true; }
       }
-      save(); scheduleSync();
     }
+    if(rowChanged){
+      state.journal[iso] = row;
+      state.stamps[iso] = Date.now();
+      delete state.deleted[iso];
+    }
+    ui.pending = [0,0,0,0,0,0];
+    save(); scheduleSync();
+  }
+
+  function bindToday(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-step]'), function(b){
       b.addEventListener('click', function(){
         var i = Number(b.dataset.step), d = Number(b.dataset.d);
-        var valEl = document.getElementById('val' + i);
-        var base = Number(valEl.dataset.base || 0);
+        var left = Number(document.getElementById('val' + i).textContent);
         if(d < 0){
-          if(base - ui.draft[i] <= 0) return;
-          ui.draft[i] += 1;
-          persistToday();
+          if(left <= 0) return;
+          ui.pending[i] -= 1;
         }else{
-          if(!state.adjust) state.adjust = [0,0,0,0,0,0];
-          if(!state.adjustStamps) state.adjustStamps = [0,0,0,0,0,0];
-          state.adjust[i] = (Number(state.adjust[i]) || 0) + 1;
-          state.adjustStamps[i] = Date.now();
-          save(); scheduleSync();
+          ui.pending[i] += 1;
         }
         render();
       });
     });
-    var saveBtn = document.getElementById('saveToday');
-    if(saveBtn) saveBtn.addEventListener('click', function(){
-      var iso = C.toISO(C.today());
-      if(ui.draft.every(function(v){ return v === 0; })){
-        if(state.journal[iso] && !confirm('Удалить запись за ' + C.fmt(C.parseISO(iso)) + '?')) return;
-        delete state.journal[iso];
-        state.deleted[iso] = Date.now();
-      }else{
-        state.journal[iso] = ui.draft.slice();
-        state.stamps[iso] = Date.now();
-        delete state.deleted[iso];
-      }
-      save(); scheduleSync(); toast('Сохранено'); render();
+    var applyBtn = document.getElementById('applyPending');
+    if(applyBtn) applyBtn.addEventListener('click', function(){
+      applyPending();
+      toast('Сохранено');
+      render();
+    });
+    var discardBtn = document.getElementById('discardPending');
+    if(discardBtn) discardBtn.addEventListener('click', function(){
+      ui.pending = [0,0,0,0,0,0];
+      render();
     });
   }
 
@@ -1377,6 +1387,10 @@
   document.getElementById('nav').addEventListener('click', function(e){
     var b = e.target.closest('button[data-tab]');
     if(!b) return;
+    if(ui.tab === 'today' && b.dataset.tab !== 'today' && ui.pending.some(function(v){ return v !== 0; })){
+      if(confirm('Сохранить изменения?')){ applyPending(); }
+      else { ui.pending = [0,0,0,0,0,0]; }
+    }
     ui.tab = b.dataset.tab;
     render();
   });
