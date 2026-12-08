@@ -373,7 +373,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '32';
+  var APP_VERSION = '33';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1451,7 +1451,20 @@
   });
 
   if('serviceWorker' in navigator && location.protocol !== 'file:'){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if(!hadController || reloading) return;
+      reloading = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      try{ reg.update(); }catch(e){}
+      setInterval(function(){ try{ reg.update(); }catch(e){} }, 30 * 60 * 1000);
+      document.addEventListener('visibilitychange', function(){
+        if(document.visibilityState === 'visible'){ try{ reg.update(); }catch(e){} }
+      });
+    }).catch(function(){});
   }
 
   (async function boot(){
