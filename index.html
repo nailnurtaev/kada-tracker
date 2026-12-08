@@ -27,7 +27,7 @@
   .wrap{max-width:540px; margin:0 auto; padding:0 14px}
   header{
     background:linear-gradient(135deg,#0b3d1f 0%,#1b5e20 55%,#2e7d32 100%);
-    color:#fff; padding:18px 0 22px; border-radius:0 0 26px 26px; box-shadow:var(--shadow);
+    color:#fff; padding:18px 0 22px; border-radius:0; box-shadow:var(--shadow);
   }
   header h1{margin:0; font-size:19px; font-weight:700; letter-spacing:.2px}
   header .sub{opacity:.75; font-size:12.5px; margin-top:4px}
@@ -117,17 +117,18 @@
   .ptable th:first-child, .ptable td:first-child{text-align:left}
   .ptable tr:last-child td{border-bottom:none}
   nav{
-    position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.94);
-    backdrop-filter:blur(10px); border-top:1px solid var(--line); display:flex; justify-content:center; z-index:20;
+    position:fixed; left:0; right:0; bottom:0; background:linear-gradient(180deg,#0b3d1f 0%,#14532d 100%);
+    border-top:none; display:flex; justify-content:center; z-index:20;
     padding-bottom:env(safe-area-inset-bottom);
   }
   nav .inner{display:flex; justify-content:center; gap:2px; padding:0 6px; max-width:100%}
   nav button{
-    flex:0 0 auto; min-width:64px; background:none; border:none; padding:9px 5px 11px; font-size:10.5px; color:var(--muted);
+    flex:0 0 auto; min-width:64px; background:none; border:none; padding:9px 5px 11px; font-size:10.5px; color:rgba(255,255,255,.62);
     display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; font-weight:600; border-radius:12px;
   }
   nav button .ic{font-size:18px; line-height:1}
-  nav button.on{color:var(--accent)}
+  nav button.on{color:#ffffff}
+  nav button.on .ic{filter:drop-shadow(0 0 6px rgba(255,215,120,.55))}
   form label, .card label{display:block; font-size:12.5px; color:var(--muted); margin:12px 0 4px}
   input[type=date], input[type=number], input[type=password], input[type=text], select{
     width:100%; min-width:0; max-width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px;
@@ -381,7 +382,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '38';
+  var APP_VERSION = '39';
   var KEY = 'kada.v1';
 
   var state = {
