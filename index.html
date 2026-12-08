@@ -32,8 +32,8 @@
   header h1{margin:0; font-size:19px; font-weight:700; letter-spacing:.2px}
   header .sub{opacity:.75; font-size:12.5px; margin-top:4px}
   .bismillah{text-align:center; margin:0 0 2px; font-family:'Amiri',"Traditional Arabic","Noto Naskh Arabic",serif; font-size:40px; line-height:1.3; color:#e9c98b}
-  .ptitle{text-align:center; font-size:15px; font-weight:600; color:rgba(255,255,255,.92); margin-top:4px; letter-spacing:.3px}
-  .phint{text-align:center; font-size:12px; color:rgba(255,255,255,.65); margin-top:2px}
+  .ptitle{font-size:18px; font-weight:700; color:var(--ink); margin:14px 4px 0; letter-spacing:.2px}
+  .phint{font-size:12.5px; color:var(--muted); margin:2px 4px 0}
   .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-top:14px}
   .row{display:flex; align-items:center; justify-content:space-between; gap:10px}
   .big{font-size:44px; font-weight:800; letter-spacing:-1px; line-height:1.05; font-variant-numeric:tabular-nums}
@@ -373,7 +373,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '30';
+  var APP_VERSION = '31';
   var KEY = 'kada.v1';
 
   var state = {
@@ -472,9 +472,11 @@
   function pageHeader(title, hint){
     return '<header><div class="wrap">' +
       '<div class="bismillah" lang="ar" dir="rtl">بسم الله الرحمن الرحيم</div>' +
+    '</div></header>' +
+    '<div class="wrap">' +
       '<div class="ptitle">' + esc(title) + '</div>' +
       (hint ? '<div class="phint">' + esc(hint) + '</div>' : '') +
-    '</div></header>';
+    '</div>';
   }
 
   function isSetup(){ return !state.settings.birth || !state.settings.start; }
@@ -677,9 +679,11 @@
     var rest = days - y * year;
     var m = Math.floor(rest / month);
     var d = Math.floor(rest - m * month);
-    return y + ' ' + plural(y, ['год', 'года', 'лет']) + ', ' +
-           m + ' ' + plural(m, ['месяц', 'месяца', 'месяцев']) + ', ' +
-           d + ' ' + plural(d, ['день', 'дня', 'дней']);
+    var parts = [];
+    if(y > 0) parts.push(y + ' ' + plural(y, ['год', 'года', 'лет']));
+    if(m > 0) parts.push(m + ' ' + plural(m, ['месяц', 'месяца', 'месяцев']));
+    if(d > 0 || !parts.length) parts.push(d + ' ' + plural(d, ['день', 'дня', 'дней']));
+    return parts.join(', ');
   }
 
   function statsHTML(){
@@ -699,7 +703,7 @@
         '<div class="big">' + nf(c.remaining) + ' <small>из ' + nf(totalAll) + '</small></div>' +
         '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div>' +
         '<div class="totline"><span>Прочитано: ' + nf(c.totalDone) + '</span><span>' + pct.toFixed(2).replace('.', ',') + ' %</span></div>' +
-        '<div class="muted" style="margin-top:6px">Возместил: ' + paidAgo(c.totalDone, c.perDay || 6) + '</div>' +
+        '<div class="muted" style="margin-top:6px">Восполнено: ' + paidAgo(c.totalDone, c.perDay || 6) + '</div>' +
       '</div>' +
       '<div class="grid2" style="margin-top:14px">' +
         '<div class="stat"><div class="k">Сегодня</div><div class="v">' + nf(st.todayDone) + '</div></div>' +
