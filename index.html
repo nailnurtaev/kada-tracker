@@ -373,7 +373,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '35';
+  var APP_VERSION = '36';
   var KEY = 'kada.v1';
 
   var state = {
@@ -727,8 +727,7 @@
     var pct = totalAll ? Math.min(100, c.totalDone / totalAll * 100) : 0;
     var rows = c.perPrayer.map(function(p, i){
       var pc = p.total ? Math.round(p.done / p.total * 100) : 0;
-      var adj = Number((state.adjust || [])[i] || 0);
-      return '<tr><td>' + C.PRAYERS[i] + '</td><td>' + nf(p.done) + '</td><td>' + (adj ? '+' + nf(adj) : '—') + '</td><td>' + nf(p.left) + '</td><td>' + pc + '%</td></tr>';
+      return '<tr><td>' + C.PRAYERS[i] + '</td><td>' + nf(p.done) + '</td><td>' + nf(p.left) + '</td><td>' + pc + '%</td></tr>';
     }).join('');
     return '' +
     pageHeader('Статистика', 'Остаток и прогресс') +
@@ -754,9 +753,9 @@
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
         '<h2 style="margin:0 0 8px">По видам намазов</h2>' +
-        '<table class="ptable"><thead><tr><th>Намаз</th><th>Восполнил</th><th>+Долг</th><th>Осталось</th><th>%</th></tr></thead>' +
+        '<table class="ptable"><thead><tr><th>Намаз</th><th>Восполнил</th><th>Осталось</th><th>%</th></tr></thead>' +
         '<tbody>' + rows + '</tbody></table>' +
-        '<div class="hint">Осталось = базовый долг − восполнено + добавлено в долг.</div>' +
+        '<div class="hint">Осталось = базовый долг − восполнено.</div>' +
       '</div>' +
       '<div style="height:10px"></div>' +
     '</div>';
