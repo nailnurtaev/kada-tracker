@@ -365,7 +365,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '24';
+  var APP_VERSION = '25';
   var KEY = 'kada.v1';
 
   var state = {
@@ -580,9 +580,7 @@
       var base = Math.max(0, total - doneBefore);
       var left = Math.max(0, base - ui.draft[i]);
       var adj = Number((state.adjust || [])[i] || 0);
-      var note = 'сегодня: ' + ui.draft[i] + (adj ? ' · долг +' + adj : '');
-      return '<div class="prayer"><div><div class="name">' + name + '</div>' +
-        '<div class="note">' + note + '</div></div>' +
+      return '<div class="prayer"><div><div class="name">' + name + '</div></div>' +
         '<div class="stepper"><button data-step="' + i + '" data-d="-1">−</button>' +
         '<div class="val" id="val' + i + '" data-base="' + base + '">' + left + '</div>' +
         '<button data-step="' + i + '" data-d="1">+</button></div></div>';
