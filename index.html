@@ -370,7 +370,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '27';
+  var APP_VERSION = '29';
   var KEY = 'kada.v1';
 
   var state = {
@@ -591,12 +591,12 @@
     return '' +
     '<header><div class="wrap">' +
       '<div class="bismillah" lang="ar" dir="rtl">بسم الله الرحمن الرحيم</div>' +
-      '<h1>Када намаз</h1>' +
       '</div></header>' +
     '<div class="wrap">' +
       '<div class="card">' +
-        '<div class="row"><div><div class="name" style="font-weight:700">Сегодня</div>' +
-        '<div class="muted">' + (hasPending ? 'Есть несохранённые изменения' : 'Осталось долга · нажмите «−», когда прочитали') + '</div></div></div>' +
+        '<div class="row"><div><div class="name" style="font-weight:700">Када намаз</div>' +
+        (hasPending ? '<div class="muted">Есть несохранённые изменения</div>' : '') +
+        '</div></div>' +
         '<div style="margin-top:6px">' + prayersHTML + '</div>' +
         (hasPending ? '<div class="acts">' +
           '<button class="okbtn" id="applyPending" title="Сохранить">✓</button>' +
@@ -660,6 +660,25 @@
     });
   }
 
+  function plural(n, forms){
+    var a = Math.abs(n) % 100, b = a % 10;
+    if(a > 10 && a < 20) return forms[2];
+    if(b > 1 && b < 5) return forms[1];
+    if(b === 1) return forms[0];
+    return forms[2];
+  }
+  function paidAgo(done, perDay){
+    var days = Math.floor(done / (perDay || 6));
+    var year = 365, month = 30;
+    var y = Math.floor(days / year);
+    var rest = days - y * year;
+    var m = Math.floor(rest / month);
+    var d = Math.floor(rest - m * month);
+    return y + ' ' + plural(y, ['год', 'года', 'лет']) + ', ' +
+           m + ' ' + plural(m, ['месяц', 'месяца', 'месяцев']) + ', ' +
+           d + ' ' + plural(d, ['день', 'дня', 'дней']);
+  }
+
   function statsHTML(){
     var c = C.compute(model());
     var st = C.stats(model(), c);
@@ -677,6 +696,7 @@
         '<div class="big">' + nf(c.remaining) + ' <small>из ' + nf(totalAll) + '</small></div>' +
         '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div>' +
         '<div class="totline"><span>Прочитано: ' + nf(c.totalDone) + '</span><span>' + pct.toFixed(2).replace('.', ',') + ' %</span></div>' +
+        '<div class="muted" style="margin-top:6px">Возместил: ' + paidAgo(c.totalDone, c.perDay || 6) + '</div>' +
       '</div>' +
       '<div class="grid2" style="margin-top:14px">' +
         '<div class="stat"><div class="k">Сегодня</div><div class="v">' + nf(st.todayDone) + '</div></div>' +
