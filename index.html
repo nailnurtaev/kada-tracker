@@ -370,7 +370,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '26';
+  var APP_VERSION = '27';
   var KEY = 'kada.v1';
 
   var state = {
@@ -598,10 +598,10 @@
         '<div class="row"><div><div class="name" style="font-weight:700">Сегодня</div>' +
         '<div class="muted">' + (hasPending ? 'Есть несохранённые изменения' : 'Осталось долга · нажмите «−», когда прочитали') + '</div></div></div>' +
         '<div style="margin-top:6px">' + prayersHTML + '</div>' +
-        '<div class="acts">' +
+        (hasPending ? '<div class="acts">' +
           '<button class="okbtn" id="applyPending" title="Сохранить">✓</button>' +
           '<button class="xbtn" id="discardPending" title="Отменить">✗</button>' +
-        '</div>' +
+        '</div>' : '') +
       '</div>' +
       '<div style="height:10px"></div>' +
     '</div>';
