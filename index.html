@@ -373,7 +373,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '31';
+  var APP_VERSION = '32';
   var KEY = 'kada.v1';
 
   var state = {
@@ -385,7 +385,7 @@
     adjust: [0,0,0,0,0,0],
     adjustStamps: [0,0,0,0,0,0]
   };
-  var ui = { tab:'today', draft:[0,0,0,0,0,0], pending:[0,0,0,0,0,0], modal:null, syncModal:null, toast:'', month:null };
+  var ui = { tab:'today', draft:[0,0,0,0,0,0], pending:[0,0,0,0,0,0], jmonth:null, modal:null, syncModal:null, toast:'', month:null };
   var db = null, storageMode = 'memory';
   var deferredPrompt = null;
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt = e; });
@@ -727,10 +727,20 @@
   }
   function bindStats(){}
 
+  function shiftMonth(key, n){
+    var p = key.split('-').map(Number);
+    var d = new Date(p[0], p[1] - 1 + n, 1, 12);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
   function journalHTML(){
-    var days = Object.keys(state.journal).filter(function(k){
+    var all = Object.keys(state.journal).filter(function(k){
       return (state.journal[k] || []).some(function(v){ return Number(v) > 0; });
     }).sort().reverse();
+
+    if(!ui.jmonth) ui.jmonth = all.length ? monthKey(all[0]) : monthKey(C.toISO(C.today()));
+    var key = ui.jmonth;
+    var days = all.filter(function(d){ return monthKey(d) === key; });
 
     var rows = days.map(function(d){
       var row = state.journal[d];
@@ -742,19 +752,36 @@
         '<button data-edit="' + d + '">Изменить</button></div></div>';
     }).join('');
 
+    var total = days.reduce(function(a, d){
+      return a + (state.journal[d] || []).reduce(function(x, v){ return x + Number(v || 0); }, 0);
+    }, 0);
+
     return '' +
-    pageHeader('Журнал', days.length + ' дн. с записями') +
-    '<div class="wrap"><div class="card">' +
-      (rows || '<div class="empty">Записей пока нет.</div>') +
-    '</div>' +
-    '<div style="height:14px"></div>' +
-    '<button class="btn ghost" id="addDay">Добавить день</button>' +
-    '<div style="height:10px"></div></div>';
+    pageHeader('Журнал', all.length + ' дн. с записями') +
+    '<div class="wrap">' +
+      '<button class="btn" id="addDay">Добавить день</button>' +
+      '<div class="card" style="margin-top:12px">' +
+        '<div class="monthnav">' +
+          '<button data-jmonth="' + shiftMonth(key, -1) + '">‹</button>' +
+          '<div class="mlabel">' + monthLabel(key) + '</div>' +
+          '<button data-jmonth="' + shiftMonth(key, 1) + '">›</button>' +
+        '</div>' +
+        '<div class="muted" style="margin-top:6px">' + days.length + ' дн. · ' + nf(total) + ' када за месяц</div>' +
+        '<div style="margin-top:8px">' + (rows || '<div class="empty">За этот месяц записей нет.</div>') + '</div>' +
+      '</div>' +
+      '<div style="height:14px"></div>' +
+    '</div>';
   }
 
   function bindJournal(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-edit]'), function(b){
       b.addEventListener('click', function(){ openModal(b.dataset.edit); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-jmonth]'), function(b){
+      b.addEventListener('click', function(){
+        ui.jmonth = b.dataset.jmonth;
+        render();
+      });
     });
     var add = document.getElementById('addDay');
     if(add) add.addEventListener('click', function(){ openModal(C.toISO(C.today())); });
@@ -818,7 +845,8 @@
   function monthLabel(key){
     var p = key.split('-').map(Number);
     var d = new Date(p[0], p[1]-1, 1, 12);
-    return d.toLocaleDateString('ru-RU', { month:'long', year:'numeric' });
+    var s = d.toLocaleDateString('ru-RU', { month:'long', year:'numeric' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
   }
   function monthDays(key){
     var p = key.split('-').map(Number);
