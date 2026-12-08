@@ -47,7 +47,9 @@
   h2{font-size:13px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin:22px 4px 8px}
   .prayer{display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line)}
   .prayer:last-child{border-bottom:none}
-  .prayer .name{font-weight:600}
+  .prayer .name{font-weight:600; display:flex; align-items:center; gap:9px}
+  .prayer-ic{width:32px; height:32px; flex:0 0 32px; display:inline-flex; align-items:center; justify-content:center; background:#f3f7f3; border:1px solid #e3ece3; border-radius:10px}
+  .prayer-ic .pic{width:26px; height:26px}
   .prayer .note{font-size:12px; color:var(--muted)}
   .prayer .delta{color:var(--muted); font-weight:700; font-size:13px}
   .acts{display:flex; justify-content:center; gap:26px; margin-top:16px}
@@ -373,7 +375,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '36';
+  var APP_VERSION = '37';
   var KEY = 'kada.v1';
 
   var state = {
@@ -584,13 +586,22 @@
     };
   }
 
+  var PRAYER_ICONS = [
+    '<svg viewBox="0 0 24 24" class="pic"><path d="M3 18.6h18" stroke="#1b5e20" stroke-width="1.8" stroke-linecap="round"/><path d="M6.5 18.6a5.5 5.5 0 0 1 11 0z" fill="#e8a33d"/><path d="M12 3.8v2.8M6.6 7.2l1.7 1.7M17.4 7.2l-1.7 1.7" stroke="#e8a33d" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 24 24" class="pic"><circle cx="12" cy="12" r="4.8" fill="#f2c14e"/><path d="M12 2.4v2.5M12 19.1v2.5M2.4 12h2.5M19.1 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19" stroke="#f2c14e" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 24 24" class="pic"><circle cx="9.2" cy="8.8" r="3.8" fill="#f0b45a"/><path d="M9.2 3.2v-1.5M3.6 8.8H2.1M4.8 4.4L3.7 3.3M13.6 4.4l1.1-1.1" stroke="#f0b45a" stroke-width="1.8" stroke-linecap="round"/><path d="M7.4 19h10.8a2.8 2.8 0 0 0 .2-5.6 4 4 0 0 0-7.6-1.2A3.2 3.2 0 0 0 7.4 19z" fill="#b9c7d6"/></svg>',
+    '<svg viewBox="0 0 24 24" class="pic"><path d="M3 15.6h18" stroke="#1b5e20" stroke-width="1.8" stroke-linecap="round"/><path d="M6.5 15.6a5.5 5.5 0 0 0 11 0z" fill="#e07a3f"/><path d="M12 18.6v2.6M7.7 19.5l1.2-1.7M16.3 19.5l-1.2-1.7" stroke="#e07a3f" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 24 24" class="pic"><path d="M20.2 14.3A8.3 8.3 0 1 1 9.7 3.8a6.6 6.6 0 0 0 10.5 10.5z" fill="#a7b8c9"/></svg>',
+    '<svg viewBox="0 0 24 24" class="pic"><path d="M18.6 14.8A7.4 7.4 0 1 1 9.2 5.4a5.9 5.9 0 0 0 9.4 9.4z" fill="#c9a227"/><path d="M17.9 4.1l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z" fill="#c9a227"/></svg>'
+  ];
+
   function todayHTML(){
     var c = C.compute(model());
 
     var prayersHTML = C.PRAYERS.map(function(name, i){
       var left = Math.max(0, c.perPrayer[i].left + ui.pending[i]);
       var badge = ui.pending[i] ? ' <span class="delta">(' + (ui.pending[i] > 0 ? '+' : '') + ui.pending[i] + ')</span>' : '';
-      return '<div class="prayer"><div><div class="name">' + name + badge + '</div></div>' +
+      return '<div class="prayer"><div><div class="name"><span class="prayer-ic">' + PRAYER_ICONS[i] + '</span>' + name + badge + '</div></div>' +
         '<div class="stepper"><button data-step="' + i + '" data-d="-1">−</button>' +
         '<div class="val" id="val' + i + '">' + left + '</div>' +
         '<button data-step="' + i + '" data-d="1">+</button></div></div>';
