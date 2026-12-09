@@ -399,7 +399,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '54';
+  var APP_VERSION = '55';
   var KEY = 'kada.v1';
 
   var state = {
@@ -612,6 +612,10 @@
   }
 
   var G = '#1b5e20';
+  var MK_ICONS = {
+    zenith: '<svg viewBox="0 0 24 24" class="pic"><circle cx="12" cy="9" r="3.8" fill="' + G + '"/><path d="M12 2.4v1.8M4.8 9H3M21 9h-1.8M6.2 3.2L5 2M17.8 3.2L19 2" stroke="' + G + '" stroke-width="1.8" stroke-linecap="round"/><path d="M4 20h16" stroke="' + G + '" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    allowed: '<svg viewBox="0 0 24 24" class="pic"><circle cx="12" cy="12" r="8.2" stroke="' + G + '" stroke-width="1.7" fill="none"/><path d="M8.3 12.4l2.4 2.4 4.9-5" stroke="' + G + '" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
   var PRAYER_ICONS = [
     '<svg viewBox="0 0 24 24" class="pic"><path d="M3 19h18" stroke="' + G + '" stroke-width="1.8" stroke-linecap="round"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0z" fill="' + G + '"/><path d="M12 4.2v3M6.7 7.4l1.6 1.6M17.3 7.4l-1.6 1.6" stroke="' + G + '" stroke-width="1.9" stroke-linecap="round"/></svg>',
     '<svg viewBox="0 0 24 24" class="pic"><circle cx="12" cy="12" r="4.8" fill="' + G + '"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7" stroke="' + G + '" stroke-width="1.9" stroke-linecap="round"/></svg>',
@@ -693,21 +697,24 @@
     return [
       { key:'fajr',    name:'Фаджр',  icon:0, a:t.fajr,    b:t.sunrise },
       { key:'dhuhr',   name:(fri ? 'Джума' : 'Зухр'), icon:1, a:t.dhuhr,   b:t.asr },
-      { key:'asr',     name:'Аср',    icon:2, a:t.asr,     b:t.maghrib },
+      { key:'asr',     name:'Аср',    icon:2, a:t.asr,     b:t.maghrib - 0.5 },
       { key:'maghrib', name:'Магриб', icon:3, a:t.maghrib, b:t.isha },
-      { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:tNext.fajr }
+      { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:tNext.fajr },
+      { key:'witr',    name:'Витр',   icon:5, a:t.isha + 0.0001, b:tNext.fajr }
     ];
   }
   function currentStatus(now, t, tNext){
     var h = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
     var mk = [
       { name:'Восход', a:t.sunrise, b:t.sunrise + 0.25 },
-      { name:'Зенит', a:t.dhuhr - 10 / 60, b:t.dhuhr },
-      { name:'Закат', a:t.maghrib - 15 / 60, b:t.maghrib }
+      { name:'Зенит', a:t.dhuhr - 20 / 60, b:t.dhuhr },
+      { name:'Закат', a:t.maghrib - 30 / 60, b:t.maghrib }
     ];
     for(var i = 0; i < mk.length; i++){
       if(h >= mk[i].a && h < mk[i].b) return { type:'forbidden', name:mk[i].name, left:(mk[i].b - h) };
     }
+    var allowA = t.sunrise + 0.25, allowB = t.dhuhr - 20 / 60;
+    if(h >= allowA && h < allowB) return { type:'allowed', name:'Разрешенное время', left:(allowB - h) };
     if(h < t.fajr) return { type:'prayer', name:'Иша', left:(t.fajr - h) };
     var sp = spansOf(t, tNext, now);
     for(var j = 0; j < sp.length; j++){
@@ -751,6 +758,9 @@
           headTitle = stt.name + ': нежелательное время — ' + cds;
           headHint = '';
           headColor = 'var(--red)';
+        }else if(stt.type === 'allowed'){
+          headTitle = 'Разрешенное время — ' + cds;
+          headHint = '';
         }else{
           headTitle = 'До конца ' + stt.name + ' — осталось ' + cds;
           headHint = '';
@@ -989,9 +999,10 @@
     var spans = spansOf(t, tNext, now);
     var H = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
     var mk = [
-      { kind:'makruh', name:'Восход', a:t.sunrise, b:t.sunrise + 15 / 60 },
-      { kind:'makruh', name:'Зенит', a:t.dhuhr - 10 / 60, b:t.dhuhr },
-      { kind:'makruh', name:'Закат', a:t.maghrib - 15 / 60, b:t.maghrib }
+      { kind:'makruh', name:'Восход', iconSvg: PRAYER_ICONS[0], a:t.sunrise, b:t.sunrise + 15 / 60 },
+      { kind:'allowed', name:'Разрешенное время', iconSvg: MK_ICONS.allowed, a:t.sunrise + 15 / 60, b:t.dhuhr - 20 / 60 },
+      { kind:'makruh', name:'Зенит', iconSvg: MK_ICONS.zenith, a:t.dhuhr - 20 / 60, b:t.dhuhr },
+      { kind:'makruh', name:'Закат', iconSvg: PRAYER_ICONS[3], a:t.maghrib - 30 / 60, b:t.maghrib }
     ];
     var entries = spans.map(function(sp){
       return { kind:'prayer', key:sp.key, name:sp.name, icon:sp.icon, a:sp.a, b:sp.b };
@@ -1007,17 +1018,20 @@
             '<span class="tnmtext">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
           '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
       }
+      var sub = (e.kind === 'allowed' ? 'можно читать' : 'нежелательное время') + (cur ? ' · сейчас' : '');
+      var col = (e.kind === 'allowed' ? 'var(--green)' : 'var(--red)');
       return '<div class="day"' + style + '><div class="trow">' +
-        '<div class="tnm"><span class="tnmtext">' + e.name + '<span class="tnext">нежелательное время</span></span></div>' +
-        '<div class="trng2" style="color:var(--red)">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
+        '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
+        '<span class="tnmtext">' + e.name + '<span class="tnext">' + sub + '</span></span></div>' +
+        '<div class="trng2" style="color:' + col + '">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
     }).join('');
 
     var sunrise = '';
 
     var forb = '';
     var nafl = [
-      { k: 'После Фаджра', a: t.fajr, b: t.sunrise },
-      { k: 'После Асра', a: t.asr, b: t.maghrib }
+      { k: 'После Фаджр', a: t.fajr, b: t.sunrise },
+      { k: 'После Аср', a: t.asr, b: t.maghrib }
     ].map(function(f){
       return '<div class="day"><div class="d">' + f.k + '</div>' +
         '<div class="sum" style="color:var(--red)">' + hm(f.a) + ' – ' + hm(f.b) + '</div></div>';
@@ -1033,7 +1047,7 @@
         '<div style="text-align:right"><div style="font-size:17px;font-weight:700">' + countdown + '</div></div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' + rows + sunrise +
-        '<div class="hint">Красным — промежуток, в который намаз не читается. Восход: +15 мин после восхода; зенит: 10 мин до Зухра; закат: 15 мин до Магриба.</div>' +
+        '<div class="hint">Красным — промежуток, в который намаз не читается: восход +15 мин, зенит за 20 мин до Зухра, закат за 30 мин до Магриба.</div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
         '<div class="muted" style="font-weight:700;color:var(--ink)">Нежелательное время для добровольных (нафль, сунна) намазов</div>' +
