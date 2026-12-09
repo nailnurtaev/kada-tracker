@@ -99,7 +99,7 @@
   .btn:active{transform:translateY(1px)}
   .btn.ghost{background:#efe0c6; color:var(--accent)}
   .btn.small{width:auto; padding:9px 14px; font-size:13.5px; border-radius:11px}
-  .btn.danger{background:#fdecea; color:var(--red)}
+  .btn.danger{background:#e8d2b8; color:#8f1d14}
   .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
   .stat{background:#f2e3c9; border:1px solid var(--line); border-radius:14px; padding:11px 12px}
   .stat .k{font-size:13.5px; color:var(--muted)}
@@ -160,7 +160,7 @@
   input:focus, select:focus{outline:2px solid #c7d6ee; border-color:#b9cbea}
   .check{display:flex; align-items:center; gap:9px; margin-top:14px; font-size:14px}
   .check input{width:18px; height:18px}
-  .preview{background:var(--green-soft); color:#1b5e20; border-radius:12px; padding:11px 12px; font-size:13px; margin-top:14px; font-variant-numeric:tabular-nums}
+  .preview{background:#efe0c6; color:#6b4f2f; border-radius:12px; padding:11px 12px; font-size:13px; margin-top:14px; font-variant-numeric:tabular-nums}
   .modal{
     position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; align-items:flex-end; justify-content:center; z-index:40;
   }
@@ -406,7 +406,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '61';
+  var APP_VERSION = '62';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1137,10 +1137,12 @@
         '<div class="compass">' +
           '<svg viewBox="0 0 200 200" class="csvg">' +
             '<circle cx="100" cy="100" r="92" class="cring"/>' +
-            '<text x="100" y="28" class="clab">С</text>' +
-            '<text x="176" y="106" class="clab">В</text>' +
-            '<text x="100" y="184" class="clab">Ю</text>' +
-            '<text x="24" y="106" class="clab">З</text>' +
+            '<g id="qbDial">' +
+              '<text x="100" y="28" class="clab">С</text>' +
+              '<text x="176" y="106" class="clab">В</text>' +
+              '<text x="100" y="184" class="clab">Ю</text>' +
+              '<text x="24" y="106" class="clab">З</text>' +
+            '</g>' +
             '<g id="qbNeedle" transform="rotate(' + br.toFixed(1) + ' 100 100)">' +
               '<rect x="92" y="4" width="16" height="16" rx="2" fill="#151515"/><rect x="92" y="9" width="16" height="4" fill="#c9a227"/><path d="M100 26 L112 100 L100 92 L88 100 Z" fill="#b3261e"/>' +
               '<circle cx="100" cy="100" r="5.5" fill="#b3261e"/>' +
@@ -1173,11 +1175,11 @@
     var started = false;
 
     function paint(){
+      var dial = document.getElementById('qbDial');
+      var h = (qiblaState.static || qiblaState.heading == null) ? 0 : qiblaState.heading;
+      if(dial) dial.setAttribute('transform', 'rotate(' + (-h).toFixed(1) + ' 100 100)');
       var g = document.getElementById('qbNeedle');
-      if(g){
-        var ang = (qiblaState.static || qiblaState.heading == null) ? br : (br - qiblaState.heading);
-        g.setAttribute('transform', 'rotate(' + ang.toFixed(1) + ' 100 100)');
-      }
+      if(g) g.setAttribute('transform', 'rotate(' + br.toFixed(1) + ' 100 100)');
       var info = document.getElementById('qbHeading');
       if(info){
         if(qiblaState.static) info.textContent = 'Статичное направление от севера';
@@ -1816,6 +1818,7 @@
         '<label>Начало чтения намаза</label><input type="date" name="start" value="' + (s.start||'') + '">' +
         '<div class="check"><input type="checkbox" id="v2" name="vitr" ' + (s.vitr?'checked':'') + '><label for="v2" style="margin:0">Учитывать витр</label></div>' +
         '<label>Темп плана, када в день</label><input type="number" name="pace" min="1" max="1000" step="1" value="' + (s.pace||18) + '">' +
+        '<div class="preview" id="setPreview"></div>' +
         '<label>Мазхаб (время Асра)</label><select name="madhab">' +
           '<option value="shafi"' + ((s.madhab||'shafi') === 'shafi' ? ' selected' : '') + '>Стандартный (Шафии, тень ×1)</option>' +
           '<option value="hanafi"' + (s.madhab === 'hanafi' ? ' selected' : '') + '>Ханафитский (тень ×2)</option>' +
@@ -1826,7 +1829,6 @@
           '<option value="isna"' + (s.method === 'isna' ? ' selected' : '') + '>ISNA (15° / 15°)</option>' +
           '<option value="egypt"' + (s.method === 'egypt' ? ' selected' : '') + '>Египет (19,5° / 17,5°)</option>' +
         '</select>' +
-        '<div class="preview" id="setPreview"></div>' +
         '<div style="height:14px"></div>' +
         '<button class="btn" type="submit">Сохранить настройки</button>' +
       '</form>' +
