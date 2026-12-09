@@ -406,7 +406,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '62';
+  var APP_VERSION = '63';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1137,6 +1137,7 @@
         '<div class="compass">' +
           '<svg viewBox="0 0 200 200" class="csvg">' +
             '<circle cx="100" cy="100" r="92" class="cring"/>' +
+            '<g id="qbRot">' +
             '<g id="qbDial">' +
               '<text x="100" y="28" class="clab">С</text>' +
               '<text x="176" y="106" class="clab">В</text>' +
@@ -1146,6 +1147,7 @@
             '<g id="qbNeedle" transform="rotate(' + br.toFixed(1) + ' 100 100)">' +
               '<rect x="92" y="4" width="16" height="16" rx="2" fill="#151515"/><rect x="92" y="9" width="16" height="4" fill="#c9a227"/><path d="M100 26 L112 100 L100 92 L88 100 Z" fill="#b3261e"/>' +
               '<circle cx="100" cy="100" r="5.5" fill="#b3261e"/>' +
+            '</g>' +
             '</g>' +
           '</svg>' +
         '</div>' +
@@ -1175,9 +1177,9 @@
     var started = false;
 
     function paint(){
-      var dial = document.getElementById('qbDial');
+      var rot = document.getElementById('qbRot');
       var h = (qiblaState.static || qiblaState.heading == null) ? 0 : qiblaState.heading;
-      if(dial) dial.setAttribute('transform', 'rotate(' + (-h).toFixed(1) + ' 100 100)');
+      if(rot) rot.setAttribute('transform', 'rotate(' + (-h).toFixed(1) + ' 100 100)');
       var g = document.getElementById('qbNeedle');
       if(g) g.setAttribute('transform', 'rotate(' + br.toFixed(1) + ' 100 100)');
       var info = document.getElementById('qbHeading');
