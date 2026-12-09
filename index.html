@@ -125,6 +125,23 @@
   .hrow .hv{width:46px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums}
   .hrow.zero .hv{color:#b6bfcc; font-weight:600}
   .syncbox{background:#eddbbe; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; color:var(--muted); margin-top:10px}
+  html[data-theme="dark"]{
+    --bg:#241f18; --card:#332c22; --ink:#f2e8d5; --muted:#b9a887;
+    --line:#4a4030; --green:#7bbf7f; --red:#e07a72;
+  }
+  html[data-theme="dark"] .prayer-ic{background:#3d3426; border-color:#4a4030}
+  html[data-theme="dark"] .stat,
+  html[data-theme="dark"] .syncbox,
+  html[data-theme="dark"] .seg{background:#3a3226}
+  html[data-theme="dark"] .btn.ghost{background:#3a3226; color:#e9c98b}
+  html[data-theme="dark"] input, html[data-theme="dark"] select{background:#2c261d; color:#f2e8d5; border-color:#4a4030}
+  html[data-theme="dark"] .day button{background:#3a3226; color:#e9c98b}
+  html[data-theme="dark"] .bar, html[data-theme="dark"] .hrow .hwrap{background:#4a4030}
+  html[data-theme="dark"] .compass .cring{fill:#3a3226; stroke:#5a4c38}
+  html[data-theme="dark"] .clab{fill:#c9b18d}
+  html[data-theme="dark"] .clab.main{fill:#e9d8b8}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+  .grid3 input{padding:8px}
   .compass{width:250px; height:250px; margin:8px auto 4px}
   .csvg{width:100%; height:100%}
   .cring{fill:#f3e6cf; stroke:#d9c3a0; stroke-width:3}
@@ -154,7 +171,7 @@
   nav button.on{color:#f6dfae}
   nav button.on .ic{filter:drop-shadow(0 0 6px rgba(255,215,120,.55))}
   form label, .card label{display:block; font-size:12.5px; color:var(--muted); margin:12px 0 4px}
-  input[type=date], input[type=number], input[type=password], input[type=text], select{
+  input[type=date], input[type=time], input[type=number], input[type=password], input[type=text], select{
     width:100%; min-width:0; max-width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px;
     font-size:15px; color:var(--ink); background:#fdf6e9; font-family:inherit;
   }
@@ -407,11 +424,11 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '65';
+  var APP_VERSION = '66';
   var KEY = 'kada.v1';
 
   var state = {
-    settings: { name:'', birth:'', age:15, bulugh:'', start:'', vitr:true, pace:18, madhab:'shafi', method:'mwl' },
+    settings: { name:'', birth:'', age:15, bulugh:'', start:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} },
     settingsUpdatedAt: 0,
     journal: {},
     stamps: {},
@@ -691,6 +708,16 @@
       isha: ishaMinutes ? (maghrib + ishaMinutes / 60) : (dhuhr + ha(-ishaAngle))
     };
   }
+  function applyTheme(){
+    var st = state.settings || {};
+    document.documentElement.setAttribute('data-theme', st.theme === 'dark' ? 'dark' : 'light');
+    var z = Number(st.fontScale) || 1;
+    document.body.style.zoom = z;
+  }
+  function hmToHours(v){
+    var m = /^(\d{1,2}):(\d{2})$/.exec(String(v || ''));
+    return m ? (Number(m[1]) + Number(m[2]) / 60) : null;
+  }
   function loadGeo(){
     try{
       var g = JSON.parse(localStorage.getItem('kada.geo'));
@@ -702,13 +729,26 @@
   }
   function redIcon(svg){ return svg.split(G).join('#b3261e'); }
   function applyLocalOverrides(t, now, geo){
-    if(!geo) return t;
-    var lat = geo.lat, lon = geo.lon;
-    var tj = (lat >= 36.5 && lat <= 41.2 && lon >= 67.2 && lon <= 75.3);
-    if(tj){
-      t.dhuhr = (now.getDay() === 5) ? 13 : (12 + 40 / 60);
-      t.fixed = 'tj';
+    var st = state.settings || {};
+    var tj = false;
+    if(geo){
+      var lat = geo.lat, lon = geo.lon;
+      tj = (lat >= 36.5 && lat <= 41.2 && lon >= 67.2 && lon <= 75.3);
     }
+    var fri = (now.getDay() === 5);
+    if(fri){
+      var jf = st.jumaFixed ? hmToHours(st.jumaTime) : null;
+      if(jf != null) t.dhuhr = jf;
+      else if(tj) t.dhuhr = 13;
+    }else if(tj){
+      t.dhuhr = 12 + 40 / 60;
+    }
+    if(tj || (fri && st.jumaFixed)) t.fixed = tj ? 'tj' : 'jumafix';
+    var offs = st.offsets || {};
+    ['fajr','dhuhr','asr','maghrib','isha'].forEach(function(k){
+      var m = Number(offs[k] || 0);
+      if(m) t[k] += m / 60;
+    });
     return t;
   }
   function lastThirdStart(t, tNext){
@@ -927,6 +967,25 @@
     var pct = totalAll ? Math.min(100, c.totalDone / totalAll * 100) : 0;
     var pace = Math.max(1, Number(state.settings.pace) || 18);
     var dev7 = st.last7 - pace * 7;
+    var planPaceTxt = '';
+    if(state.settings.planDate){
+      var pd = C.parseISO(state.settings.planDate);
+      if(pd){
+        var daysLeft = Math.max(1, C.diffDays(C.today(), pd));
+        planPaceTxt = 'Нужно в день: ' + nf(c.remaining / daysLeft) + ' · до ' + C.fmt(pd);
+      }
+    }
+    var streak = 0;
+    (function(){
+      var d0 = C.today();
+      var iso0 = C.toISO(d0);
+      if(!(state.journal[iso0] || []).some(function(v){ return Number(v) > 0; })) d0 = C.addDays(d0, -1);
+      while(streak < 5000){
+        var iso = C.toISO(d0);
+        if(!(state.journal[iso] || []).some(function(v){ return Number(v) > 0; })) break;
+        streak++; d0 = C.addDays(d0, -1);
+      }
+    })();
     var planDate = c.remaining > 0 ? C.addDays(C.today(), Math.ceil(c.remaining / pace)) : null;
     var rows = c.perPrayer.map(function(p, i){
       var pc = p.total ? Math.round(p.done / p.total * 100) : 0;
@@ -945,11 +1004,13 @@
         '<div class="stat"><div class="k">Сегодня</div><div class="v" style="color:' + (st.todayDone >= pace ? 'var(--green)' : 'var(--red)') + '">' + nf(st.todayDone) + '</div></div>' +
         '<div class="stat"><div class="k">За 7 дней</div><div class="v" style="color:' + (st.last7 >= pace * 7 ? 'var(--green)' : 'var(--red)') + '">' + nf(st.last7) + '</div></div>' +
         '<div class="stat"><div class="k">Средний темп</div><div class="v" style="color:' + (st.avg7 >= pace ? 'var(--green)' : 'var(--red)') + '">' + st.avg7.toFixed(1).replace('.', ',') + ' <small>в день</small></div></div>' +
+        '<div class="stat"><div class="k">Серия дней</div><div class="v">' + nf(streak) + '</div></div>' +
         '<div class="stat"><div class="k">Отклонение от плана за 7 дней</div><div class="v" style="color:' + (dev7 < 0 ? 'var(--red)' : 'var(--green)') + '">' +
           (dev7 > 0 ? '+' : '') + nf(dev7) + '</div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
         '<div class="muted">Темп плана: ' + nf(state.settings.pace) + ' в день</div>' +
+        (planPaceTxt ? '<div class="muted" style="margin-top:4px">' + planPaceTxt + '</div>' : '') +
         '<div class="row" style="margin-top:10px"><div class="muted">Прогноз по плану</div>' +
         '<div style="font-weight:800;font-size:18px">' + (planDate ? C.fmt(planDate) : '—') + '</div></div>' +
         '<div class="row" style="margin-top:10px"><div class="muted">Прогноз по текущему темпу</div>' +
@@ -1161,7 +1222,9 @@
             '</g>' +
           '</svg>' +
         '</div>' +
-        '<div class="muted" style="text-align:center">Направление на Каабу: <b>' + Math.round(br) + '°</b> от севера</div>' +
+        '<div class="muted" style="text-align:center">Направление на Каабу: <b id="qbDeg">' + Math.round(br) + '°</b> от севера</div>' +
+        '<div style="margin-top:8px"><label>Поправка: <b id="qbAdjVal">0°</b></label>' +
+        '<input type="range" id="qbAdj" min="-10" max="10" step="1" value="0"></div>' +
         '<div class="muted" id="qbHeading" style="text-align:center;margin-top:4px">Компас выключен</div>' +
         '<div class="muted" style="text-align:center;margin-top:4px">До Каабы: ' + Math.round(dist).toLocaleString('ru-RU') + ' км</div>' +
         '<div class="hint" style="text-align:center;margin-top:2px">Стрелка указывает на Каабу (чёрный куб).</div>' +
@@ -1182,8 +1245,27 @@
     if(go) go.addEventListener('click', function(){ ui.tab = 'time'; render(); });
     var geo = loadGeo();
     if(!geo) return;
-    var br = qiblaBearing(geo.lat, geo.lon);
+    var br0 = qiblaBearing(geo.lat, geo.lon);
+    var adj = Number(localStorage.getItem('kada.qiblaAdj') || 0) || 0;
+    var br = br0 + adj;
     var smooth = null;
+    var wake = null;
+    var lastVib = 0;
+    var adjEl = document.getElementById('qbAdj');
+    var adjVal = document.getElementById('qbAdjVal');
+    var degEl = document.getElementById('qbDeg');
+    if(adjEl){
+      adjEl.value = String(adj);
+      if(adjVal) adjVal.textContent = (adj > 0 ? '+' : '') + adj + '°';
+      adjEl.addEventListener('input', function(){
+        adj = Number(adjEl.value) || 0;
+        br = br0 + adj;
+        try{ localStorage.setItem('kada.qiblaAdj', String(adj)); }catch(e){}
+        if(adjVal) adjVal.textContent = (adj > 0 ? '+' : '') + adj + '°';
+        if(degEl) degEl.textContent = Math.round(br) + '°';
+        paint();
+      });
+    }
     var listening = false;
 
     function paint(){
@@ -1216,6 +1298,13 @@
       }
       qiblaState.heading = smooth;
       paint();
+      if(navigator.vibrate && !qiblaState.static){
+        var diff = ((br - smooth + 540) % 360) - 180;
+        if(Math.abs(diff) < 3 && Date.now() - lastVib > 2500){
+          lastVib = Date.now();
+          navigator.vibrate(60);
+        }
+      }
     }
 
     function start(){
@@ -1243,6 +1332,12 @@
       smooth = null;
       start();
       paint();
+      try{
+        if(navigator.wakeLock && !wake){
+          wake = await navigator.wakeLock.request('screen');
+          wake.addEventListener('release', function(){ wake = null; });
+        }
+      }catch(e){}
       toast('Компас включён');
       setTimeout(function(){
         if(qiblaState.heading == null) toast('Датчик не отвечает — нажмите «Без компаса»');
@@ -1252,6 +1347,7 @@
     var st = document.getElementById('qbStatic');
     if(st) st.addEventListener('click', function(){
       stop();
+      if(wake){ try{ wake.release(); }catch(e){} wake = null; }
       qiblaState.static = true;
       qiblaState.heading = null;
       smooth = null;
@@ -1836,6 +1932,23 @@
         '<div class="check"><input type="checkbox" id="v2" name="vitr" ' + (s.vitr?'checked':'') + '><label for="v2" style="margin:0">Учитывать витр</label></div>' +
         '<label>Темп плана, када в день</label><input type="number" name="pace" min="1" max="1000" step="1" value="' + (s.pace||18) + '">' +
         '<div class="preview" id="setPreview"></div>' +
+        '<label>Тема</label><select name="theme">' +
+          '<option value="light"' + ((s.theme||'light') === 'light' ? ' selected' : '') + '>Светлая (песок)</option>' +
+          '<option value="dark"' + (s.theme === 'dark' ? ' selected' : '') + '>Тёмная</option>' +
+        '</select>' +
+        '<label>Размер текста</label><select name="fontScale">' +
+          ['0.9','1','1.1','1.2'].map(function(v){ return '<option value="' + v + '"' + (String(s.fontScale||1) === v ? ' selected' : '') + '>' + Math.round(Number(v)*100) + '%</option>'; }).join('') +
+        '</select>' +
+        '<label>План: закрыть к дате</label><input type="date" name="planDate" value="' + (s.planDate||'') + '">' +
+        '<div class="check"><input type="checkbox" name="jumaFixed" id="jfChk" ' + (s.jumaFixed?'checked':'') + '><label for="jfChk" style="margin:0">Пятница: фиксированное время Джумы</label></div>' +
+        '<label>Время Джумы</label><input type="time" name="jumaTime" value="' + (s.jumaTime||'13:00') + '">' +
+        '<label>Поправки времени, минуты</label>' +
+        '<div class="grid3">' +
+          ['fajr','dhuhr','asr','maghrib','isha'].map(function(k){
+            var nm = { fajr:'Фаджр', dhuhr:'Зухр', asr:'Аср', maghrib:'Магриб', isha:'Иша' }[k];
+            return '<div><div class="muted" style="font-size:11px">' + nm + '</div><input type="number" name="off_' + k + '" min="-30" max="30" step="1" value="' + Number((s.offsets||{})[k]||0) + '"></div>';
+          }).join('') +
+        '</div>' +
         '<label>Мазхаб (время Асра)</label><select name="madhab">' +
           '<option value="shafi"' + ((s.madhab||'shafi') === 'shafi' ? ' selected' : '') + '>Стандартный (Шафии, тень ×1)</option>' +
           '<option value="hanafi"' + (s.madhab === 'hanafi' ? ' selected' : '') + '>Ханафитский (тень ×2)</option>' +
@@ -1906,6 +2019,17 @@
       state.settings.pace = Math.max(1, Number(form.pace.value) || 18);
       state.settings.madhab = form.madhab.value || 'shafi';
       state.settings.method = form.method.value || 'mwl';
+      state.settings.theme = form.theme.value || 'light';
+      state.settings.fontScale = Number(form.fontScale.value) || 1;
+      state.settings.planDate = form.planDate.value || '';
+      state.settings.jumaFixed = !!form.jumaFixed.checked;
+      state.settings.jumaTime = form.jumaTime.value || '13:00';
+      state.settings.offsets = {};
+      ['fajr','dhuhr','asr','maghrib','isha'].forEach(function(k){
+        var el = form['off_' + k];
+        if(el) state.settings.offsets[k] = Math.max(-30, Math.min(30, Number(el.value) || 0));
+      });
+      applyTheme();
       state.settingsUpdatedAt = Date.now();
       save(); scheduleSync(); toast('Настройки сохранены'); render();
     });
@@ -1967,6 +2091,7 @@
     }
 
     document.getElementById('expJson').addEventListener('click', function(){
+      try{ localStorage.setItem('kada.backupAt', String(Date.now())); }catch(e){}
       var doc = buildDoc();
       doc.meta = { name: state.settings.name || '', exportedAt: new Date().toISOString() };
       var d = new Date();
@@ -2010,7 +2135,7 @@
         localStorage.removeItem(KEY);
         localStorage.removeItem(SYNC_KEY);
         syncCfg = { provider:'gist', token:'', gistId:'', login:'', lastSync:0 };
-        state.settings = { name:'', birth:'', age:15, bulugh:'', start:'', vitr:true, pace:18, madhab:'shafi', method:'mwl' };
+        state.settings = { name:'', birth:'', age:15, bulugh:'', start:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} };
         state.settingsUpdatedAt = 0;
         state.journal = {};
         state.stamps = {};
@@ -2122,6 +2247,7 @@
   (async function boot(){
     loadSyncCfg();
     await load();
+    applyTheme();
     if(location.hash.indexOf('#demo') === 0 && !state.settings.birth){
       seedDemo();
       var parts = location.hash.split('-');
@@ -2130,6 +2256,12 @@
     }
     todayDraft();
     render();
+    try{
+      var lastB = Number(localStorage.getItem('kada.backupAt') || 0);
+      if(Object.keys(state.journal || {}).length && (!lastB || Date.now() - lastB > 30 * 86400000)){
+        setTimeout(function(){ toast('Пора сделать резервную копию: Настройки → Данные'); }, 2500);
+      }
+    }catch(e){}
     if(syncReady()) syncNow(true);
   })();
 })();
