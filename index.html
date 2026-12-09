@@ -449,7 +449,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '68';
+  var APP_VERSION = '69';
   var KEY = 'kada.v1';
 
   var state = {
@@ -787,8 +787,8 @@
       { key:'dhuhr',   name:(fri ? 'Джума' : 'Зухр'), icon:1, a:t.dhuhr,   b:t.asr },
       { key:'asr',     name:'Аср',    icon:2, a:t.asr,     b:t.maghrib - 10 / 60 },
       { key:'maghrib', name:'Магриб', icon:3, a:t.maghrib + 10 / 60, b:t.isha },
-      { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:tNext.fajr + 24 },
-      { key:'witr',    name:'Витр (после Иша) желательно', icon:5, a:lastThirdStart(t, tNext), b:tNext.fajr + 24 }
+      { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:t.fajr + 24 },
+      { key:'witr',    name:'Витр (после Иша) желательно', icon:5, a:lastThirdStart(t, tNext), b:t.fajr + 24 }
     ];
   }
   function currentStatus(now, t, tNext){
@@ -805,7 +805,7 @@
     var allowA = t.sunrise + 20 / 60, allowB = t.dhuhr - zen;
     if(h >= allowA && h < allowB) return { type:'allowed', name:'Разрешенное время', left:(allowB - h) };
     if(h < t.fajr || h >= t.isha){
-      var endH = tNext.fajr + 24;
+      var endH = t.fajr + 24;
       var hh = (h < t.fajr) ? (h + 24) : h;
       return { type:'prayer', name:'Иша', key:'isha', left:(endH - hh) };
     }
