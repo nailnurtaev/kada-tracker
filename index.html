@@ -124,8 +124,15 @@
   .hrow .hwrap i{display:block; height:100%; background:linear-gradient(90deg,#b08d57,#8a6a45); border-radius:99px}
   .hrow .hv{width:46px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums}
   .hrow.zero .hv{color:#b6bfcc; font-weight:600}
-  .syncbox{background:#f2e3c9; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; color:var(--muted); margin-top:10px}
-  .syncbox code{background:#eef2f8; border-radius:6px; padding:1px 6px; font-size:12.5px; color:var(--ink)}
+  .syncbox{background:#eddbbe; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; color:var(--muted); margin-top:10px}
+  .compass{width:250px; height:250px; margin:8px auto 4px}
+  .csvg{width:100%; height:100%}
+  .cring{fill:#f3e6cf; stroke:#d9c3a0; stroke-width:3}
+  .clab{fill:#6b4f2f; font-size:16px; font-weight:700; text-anchor:middle}
+  .seg{display:flex; background:#e2ccab; border-radius:14px; padding:3px; gap:3px}
+  .seg button{flex:1; border:none; background:none; padding:9px 10px; border-radius:11px; font-weight:700; color:#8b7355; font-size:14px; cursor:pointer}
+  .seg button.on{background:#f8eedb; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .syncbox code{background:#e3cda9; border-radius:6px; padding:1px 6px; font-size:12.5px; color:#4a3a26}
   .ptable{width:100%; border-collapse:collapse; font-size:14px}
   .ptable th{text-align:right; font-weight:600; color:var(--muted); font-size:12.5px; padding:6px 4px; border-bottom:1px solid var(--line)}
   .ptable td{padding:8px 4px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; font-weight:600}
@@ -172,9 +179,9 @@
   <div class="inner">
     <button data-tab="today" class="on"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-5h4v5"/></svg></span>Сегодня</button>
     <button data-tab="time"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><path d="M7 3h10v2l-5 6 5 6v4H7v-4l5-6-5-6z"/></svg></span>Время</button>
-    <button data-tab="journal"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><path d="M5 4h10a3 3 0 0 1 3 3v13H7a2 2 0 0 1-2-2z"/><path d="M5 18h13"/></svg></span>Журнал</button>
     <button data-tab="history"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>История</button>
     <button data-tab="stats"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><path d="M5 20V10M12 20V4M19 20v-6"/></svg></span>Статистика</button>
+    <button data-tab="qibla"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><path d="M4 9l8-4 8 4v9l-8 4-8-4z"/><path d="M4 9l8 4 8-4M12 13v9"/></svg></span>Кибла</button>
     <button data-tab="settings"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg></span>Настройки</button>
   </div>
 </nav>
@@ -399,7 +406,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '59';
+  var APP_VERSION = '60';
   var KEY = 'kada.v1';
 
   var state = {
@@ -530,8 +537,8 @@
     });
     if(ui.tab === 'today'){ app.innerHTML = todayHTML(); bindToday(); }
     else if(ui.tab === 'time'){ app.innerHTML = timeHTML(); bindTime(); }
-    else if(ui.tab === 'journal'){ app.innerHTML = journalHTML(); bindJournal(); }
     else if(ui.tab === 'history'){ app.innerHTML = historyHTML(); bindHistory(); }
+    else if(ui.tab === 'qibla'){ app.innerHTML = qiblaHTML(); bindQibla(); }
     else if(ui.tab === 'stats'){ app.innerHTML = statsHTML(); bindStats(); }
     else { app.innerHTML = settingsHTML(); bindSettings(); }
     if(ui.modal){ app.insertAdjacentHTML('beforeend', modalHTML()); bindModal(); }
@@ -1095,6 +1102,107 @@
     '</div>';
   }
 
+  var qiblaState = { heading: null };
+  function qiblaBearing(lat, lon){
+    var kLat = 21.4225 * Math.PI / 180;
+    var phi = lat * Math.PI / 180;
+    var dl = (39.8262 - lon) * Math.PI / 180;
+    var y = Math.sin(dl) * Math.cos(kLat);
+    var x = Math.cos(phi) * Math.sin(kLat) - Math.sin(phi) * Math.cos(kLat) * Math.cos(dl);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  function qiblaDistance(lat, lon){
+    var R = 6371;
+    var dLat = (21.4225 - lat) * Math.PI / 180;
+    var dLon = (39.8262 - lon) * Math.PI / 180;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat * Math.PI / 180) * Math.cos(21.4225 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function qiblaHTML(){
+    var head = pageHeader('Кибла', '');
+    var geo = loadGeo();
+    if(!geo){
+      return head + '<div class="wrap"><div class="card">' +
+        '<div class="muted">Для определения направления на Киблу нужно местоположение.</div>' +
+        '<div style="height:12px"></div>' +
+        '<button class="btn" id="qbGo">Перейти к местоположению</button>' +
+      '</div></div>';
+    }
+    var br = qiblaBearing(geo.lat, geo.lon);
+    var dist = qiblaDistance(geo.lat, geo.lon);
+    return head + '<div class="wrap">' +
+      '<div class="card">' +
+        '<div class="compass">' +
+          '<svg viewBox="0 0 200 200" class="csvg">' +
+            '<circle cx="100" cy="100" r="92" class="cring"/>' +
+            '<text x="100" y="28" class="clab">С</text>' +
+            '<text x="176" y="106" class="clab">В</text>' +
+            '<text x="100" y="184" class="clab">Ю</text>' +
+            '<text x="24" y="106" class="clab">З</text>' +
+            '<g id="qbNeedle" transform="rotate(' + br.toFixed(1) + ' 100 100)">' +
+              '<path d="M100 26 L112 100 L100 92 L88 100 Z" fill="#b3261e"/>' +
+              '<circle cx="100" cy="100" r="5.5" fill="#b3261e"/>' +
+            '</g>' +
+          '</svg>' +
+        '</div>' +
+        '<div class="muted" style="text-align:center">Направление на Каабу: <b>' + Math.round(br) + '°</b> от севера</div>' +
+        '<div class="muted" id="qbHeading" style="text-align:center;margin-top:4px">Компас выключен</div>' +
+        '<div class="muted" style="text-align:center;margin-top:4px">До Каабы: ' + Math.round(dist).toLocaleString('ru-RU') + ' км</div>' +
+        '<div style="height:12px"></div>' +
+        '<button class="btn" id="qbOn">Включить компас</button>' +
+        '<div class="hint">Держите телефон ровно экраном вверх. Если стрелка «пляшет» — откалибруйте датчик, описав телефоном восьмёрку.</div>' +
+      '</div>' +
+      '<div class="card" style="margin-top:14px">' +
+        '<div class="muted">Стрелка показывает направление на Каабу с учётом поворота телефона. В браузерах без датчика ориентации остаётся статичное направление от севера.</div>' +
+      '</div>' +
+      '<div style="height:12px"></div>' +
+    '</div>';
+  }
+  function bindQibla(){
+    var go = document.getElementById('qbGo');
+    if(go) go.addEventListener('click', function(){ ui.tab = 'time'; render(); });
+    var geo = loadGeo();
+    if(!geo) return;
+    var br = qiblaBearing(geo.lat, geo.lon);
+    function paint(){
+      var g = document.getElementById('qbNeedle');
+      if(g){
+        var ang = br - (qiblaState.heading == null ? 0 : qiblaState.heading);
+        g.setAttribute('transform', 'rotate(' + ang.toFixed(1) + ' 100 100)');
+      }
+      var info = document.getElementById('qbHeading');
+      if(info){
+        info.textContent = (qiblaState.heading == null)
+          ? 'Компас выключен'
+          : ('Поворот телефона: ' + Math.round(qiblaState.heading) + '°');
+      }
+    }
+    paint();
+    var btn = document.getElementById('qbOn');
+    if(btn) btn.addEventListener('click', async function(){
+      try{
+        if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+          var perm = await DeviceOrientationEvent.requestPermission();
+          if(perm !== 'granted'){ toast('Нет доступа к датчикам'); return; }
+        }
+      }catch(e){}
+      function onOrient(e){
+        var h = null;
+        if(typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;
+        else if(e.alpha != null) h = 360 - e.alpha;
+        if(h != null){ qiblaState.heading = h; paint(); }
+      }
+      window.addEventListener('deviceorientationabsolute', onOrient, true);
+      window.addEventListener('deviceorientation', onOrient, true);
+      toast('Компас включён');
+      setTimeout(function(){
+        if(qiblaState.heading == null) toast('Датчик не отвечает — проверьте калибровку');
+      }, 1800);
+    });
+  }
+
   function bindTime(){
     function locate(){
       if(!navigator.geolocation){ toast('Геолокация недоступна'); return; }
@@ -1158,8 +1266,8 @@
       ? ('С ' + C.fmt(C.parseISO(all[all.length - 1])) + ' записано ' + all.length + ' ' + plural(all.length, ['день', 'дня', 'дней']) + ' восполнения')
       : 'Записей пока нет';
     return '' +
-    pageHeader('Журнал', jHint) +
     '<div class="wrap">' +
+      '<div class="muted" style="margin:10px 4px 10px">' + esc(jHint) + '</div>' +
       '<button class="btn" id="addDay">Добавить день</button>' +
       '<div class="card" style="margin-top:18px">' +
         '<div class="monthnav">' +
@@ -1263,6 +1371,12 @@
     return out;
   }
   function historyHTML(){
+    if(!ui.histMode) ui.histMode = 'cal';
+    var seg = '<div class="wrap" style="margin-top:10px"><div class="seg">' +
+      '<button data-hmode="cal" class="' + (ui.histMode === 'cal' ? 'on' : '') + '">Календарь</button>' +
+      '<button data-hmode="jrn" class="' + (ui.histMode === 'jrn' ? 'on' : '') + '">Журнал</button>' +
+      '</div></div>';
+    if(ui.histMode === 'jrn') return pageHeader('История', '') + seg + journalHTML();
     if(!ui.month) ui.month = monthKey(C.toISO(C.today()));
     var days = monthDays(ui.month);
     var filled = days.filter(function(d){ return d.sum > 0; });
@@ -1285,7 +1399,7 @@
     var isCurrent = ui.month === monthKey(C.toISO(C.today()));
 
     return '' +
-    pageHeader('История', '') +
+    pageHeader('История', '') + seg +
     '<div class="wrap">' +
       '<div class="card">' +
         '<div class="grid2">' +
@@ -1307,6 +1421,13 @@
     '</div>';
   }
   function bindHistory(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hmode]'), function(b){
+      b.addEventListener('click', function(){
+        ui.histMode = b.dataset.hmode;
+        render();
+      });
+    });
+    if(ui.histMode === 'jrn'){ bindJournal(); return; }
     Array.prototype.forEach.call(document.querySelectorAll('[data-month]'), function(b){
       b.addEventListener('click', function(){
         if(!b.dataset.month) return;
@@ -1857,7 +1978,7 @@
   }
 
   var swipeX = 0, swipeY = 0, swipeMoved = false;
-  var TABS = ['today','time','journal','history','stats','settings'];
+  var TABS = ['today','time','history','stats','qibla','settings'];
   function goTab(ni){
     if(ni < 0 || ni >= TABS.length) return;
     if(ui.tab === 'today' && TABS[ni] !== 'today' && ui.pending.some(function(v){ return v !== 0; })){
@@ -1928,7 +2049,8 @@
     if(location.hash.indexOf('#demo') === 0 && !state.settings.birth){
       seedDemo();
       var parts = location.hash.split('-');
-      if(parts[1] === 'journal' || parts[1] === 'settings' || parts[1] === 'history' || parts[1] === 'stats' || parts[1] === 'time') ui.tab = parts[1];
+      if(parts[1] === 'journal'){ ui.tab = 'history'; ui.histMode = 'jrn'; }
+      else if(parts[1] === 'settings' || parts[1] === 'history' || parts[1] === 'stats' || parts[1] === 'time' || parts[1] === 'qibla') ui.tab = parts[1];
     }
     todayDraft();
     render();
