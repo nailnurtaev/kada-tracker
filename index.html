@@ -128,7 +128,7 @@
   }
   nav .inner{display:flex; justify-content:center; gap:2px; padding:0 6px; max-width:100%}
   nav button{
-    flex:0 0 auto; min-width:64px; background:none; border:none; padding:9px 5px 11px; font-size:11.5px; color:rgba(255,255,255,.72);
+    flex:0 0 auto; min-width:52px; background:none; border:none; padding:9px 4px 11px; font-size:10.5px; color:rgba(255,255,255,.72);
     display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; font-weight:600; border-radius:12px;
   }
   nav button .ic{font-size:18px; line-height:1}
@@ -160,6 +160,7 @@
 <nav id="nav" style="display:none">
   <div class="inner">
     <button data-tab="today" class="on"><span class="ic">🕋</span>Сегодня</button>
+    <button data-tab="time"><span class="ic">🕌</span>Время</button>
     <button data-tab="journal"><span class="ic">📖</span>Журнал</button>
     <button data-tab="history"><span class="ic">📅</span>История</button>
     <button data-tab="stats"><span class="ic">📊</span>Статистика</button>
@@ -387,7 +388,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '44';
+  var APP_VERSION = '46';
   var KEY = 'kada.v1';
 
   var state = {
@@ -517,6 +518,7 @@
       b.classList.toggle('on', b.dataset.tab === ui.tab);
     });
     if(ui.tab === 'today'){ app.innerHTML = todayHTML(); bindToday(); }
+    else if(ui.tab === 'time'){ app.innerHTML = timeHTML(); bindTime(); }
     else if(ui.tab === 'journal'){ app.innerHTML = journalHTML(); bindJournal(); }
     else if(ui.tab === 'history'){ app.innerHTML = historyHTML(); bindHistory(); }
     else if(ui.tab === 'stats'){ app.innerHTML = statsHTML(); bindStats(); }
@@ -607,6 +609,61 @@
     '<svg viewBox="0 0 24 24" class="pic"><path d="M20.2 14.3A8.3 8.3 0 1 1 9.7 3.8a6.6 6.6 0 0 0 10.5 10.5z" fill="' + G + '"/></svg>',
     '<svg viewBox="0 0 24 24" class="pic"><path d="M18.6 14.8A7.4 7.4 0 1 1 9.2 5.4a5.9 5.9 0 0 0 9.4 9.4z" fill="' + G + '"/><path d="M17.9 4.1l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z" fill="' + G + '"/></svg>'
   ];
+
+  function rad(x){ return x * Math.PI / 180; }
+  function deg(x){ return x * 180 / Math.PI; }
+  function hm(h){
+    if(!isFinite(h)) return '—';
+    var m = Math.round(((h % 24) + 24) % 24 * 60);
+    var hh = Math.floor(m / 60) % 24, mm = m % 60;
+    return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  }
+  function sunTimes(date, lat, lon){
+    var y = date.getFullYear(), mo = date.getMonth() + 1, da = date.getDate();
+    var yy = y, mm = mo;
+    if(mm <= 2){ yy -= 1; mm += 12; }
+    var A = Math.floor(yy / 100), B = 2 - A + Math.floor(A / 4);
+    var jd = Math.floor(365.25 * (yy + 4716)) + Math.floor(30.6001 * (mm + 1)) + da + B - 1524.5;
+    var D = jd - 2451545.0;
+    var g = rad((357.529 + 0.98560028 * D) % 360);
+    var q = (280.459 + 0.98564736 * D) % 360;
+    var L = rad((q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) % 360);
+    var e = rad(23.439 - 0.00000036 * D);
+    var decl = Math.asin(Math.sin(e) * Math.sin(L));
+    var RA = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) * 12 / Math.PI;
+    var eqt = (q / 15) - ((RA + 24) % 24);
+    var tz = -new Date(y, mo - 1, da, 12).getTimezoneOffset() / 60;
+    var dhuhr = 12 + tz - lon / 15 - eqt;
+    function ha(alt){
+      var c = (Math.sin(rad(alt)) - Math.sin(rad(lat)) * Math.sin(decl)) /
+              (Math.cos(rad(lat)) * Math.cos(decl));
+      c = Math.max(-1, Math.min(1, c));
+      return deg(Math.acos(c)) / 15;
+    }
+    var asrAlt = deg(Math.atan(1 / (1 + Math.tan(Math.abs(rad(lat) - decl)))));
+    return {
+      fajr: dhuhr - ha(-18),
+      sunrise: dhuhr - ha(-0.833),
+      dhuhr: dhuhr,
+      asr: dhuhr + ha(asrAlt),
+      maghrib: dhuhr + ha(-0.833),
+      isha: dhuhr + ha(-17)
+    };
+  }
+  function loadGeo(){
+    try{
+      var g = JSON.parse(localStorage.getItem('kada.geo'));
+      return (g && isFinite(g.lat) && isFinite(g.lon)) ? g : null;
+    }catch(e){ return null; }
+  }
+  function saveGeo(lat, lon){
+    try{ localStorage.setItem('kada.geo', JSON.stringify({ lat: lat, lon: lon })); }catch(e){}
+  }
+  function atTime(now, h){
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    d.setMinutes(Math.round(h * 60));
+    return d;
+  }
 
   function todayHTML(){
     var c = C.compute(model());
@@ -792,6 +849,141 @@
     var p = key.split('-').map(Number);
     var d = new Date(p[0], p[1] - 1 + n, 1, 12);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function timeHTML(){
+    var geo = loadGeo();
+    var head = pageHeader('Время намаза', C.fmt(C.today()));
+    if(!geo){
+      return head +
+      '<div class="wrap"><div class="card">' +
+        '<div class="muted">Чтобы показать времена намаза, нужно определить местоположение. Оно хранится только на этом устройстве и не передаётся в облако.</div>' +
+        '<div style="height:12px"></div>' +
+        '<button class="btn" id="geoBtn">Определить местоположение</button>' +
+        '<div style="height:16px"></div>' +
+        '<label>Или координаты вручную</label>' +
+        '<div class="row" style="gap:8px">' +
+          '<input type="number" id="latIn" placeholder="Широта" step="0.0001" style="flex:1;min-width:0">' +
+          '<input type="number" id="lonIn" placeholder="Долгота" step="0.0001" style="flex:1;min-width:0">' +
+        '</div>' +
+        '<div style="height:10px"></div>' +
+        '<button class="btn ghost" id="geoManual">Сохранить координаты</button>' +
+      '</div></div>';
+    }
+
+    var now = new Date();
+    var t = sunTimes(now, geo.lat, geo.lon);
+    var pray = [
+      { key:'fajr', name:'Фаджр', icon:0 },
+      { key:'dhuhr', name:'Зухр', icon:1 },
+      { key:'asr', name:'Аср', icon:2 },
+      { key:'maghrib', name:'Магриб', icon:3 },
+      { key:'isha', name:'Иша', icon:4 }
+    ];
+    var nextKey = null, nextDate = null;
+    for(var i = 0; i < pray.length; i++){
+      var dt = atTime(now, t[pray[i].key]);
+      if(dt > now){ nextKey = pray[i].key; nextDate = dt; break; }
+    }
+    var tomorrow = false;
+    if(!nextKey){
+      var tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
+      var t2 = sunTimes(tm, geo.lat, geo.lon);
+      nextKey = 'fajr';
+      nextDate = atTime(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), t2.fajr);
+      tomorrow = true;
+    }
+    var diffMin = Math.max(0, Math.round((nextDate - now) / 60000));
+    var countdown = diffMin >= 60
+      ? ('через ' + Math.floor(diffMin / 60) + ' ч ' + (diffMin % 60) + ' мин')
+      : ('через ' + diffMin + ' мин');
+    var nextName = '';
+    for(var j = 0; j < pray.length; j++) if(pray[j].key === nextKey) nextName = pray[j].name;
+
+    var rows = pray.map(function(p){
+      var on = (p.key === nextKey);
+      return '<div class="day"' + (on ? ' style="background:#f1f8f1;border-radius:10px;padding-left:6px;padding-right:6px"' : '') + '>' +
+        '<div style="display:flex;align-items:center;gap:10px">' +
+        '<span class="mini">' + PRAYER_ICONS[p.icon] + '</span>' +
+        '<div><div class="d">' + p.name + '</div>' +
+        '<div class="t">' + (on ? 'следующий' : '') + '</div></div></div>' +
+        '<div class="sum" style="font-size:17px">' + hm(t[p.key]) + '</div></div>';
+    }).join('');
+
+    var sunrise = '<div class="day"><div style="display:flex;align-items:center;gap:10px">' +
+      '<span class="mini">' + PRAYER_ICONS[0] + '</span>' +
+      '<div><div class="d">Восход</div><div class="t">намаз не читается</div></div></div>' +
+      '<div class="sum" style="font-size:17px">' + hm(t.sunrise) + '</div></div>';
+
+    var forb = [
+      { k: 'После Фаджра', a: t.fajr, b: t.sunrise + 15 / 60 },
+      { k: 'В зените', a: t.dhuhr - 10 / 60, b: t.dhuhr },
+      { k: 'После Асра', a: t.asr, b: t.maghrib }
+    ].map(function(f){
+      return '<div class="day"><div><div class="d">' + f.k + '</div>' +
+        '<div class="t">намаз не читается</div></div>' +
+        '<div class="sum">' + hm(f.a) + ' – ' + hm(f.b) + '</div></div>';
+    }).join('');
+
+    var tzh = -new Date().getTimezoneOffset() / 60;
+    var tzs = 'UTC' + (tzh >= 0 ? '+' : '') + (Math.round(tzh * 10) / 10);
+    return head +
+    '<div class="wrap">' +
+      '<div class="card">' +
+        '<div class="row"><div><div class="muted">Следующий намаз</div>' +
+        '<div style="font-size:20px;font-weight:800;margin-top:2px">' + nextName + (tomorrow ? ' (завтра)' : '') + '</div></div>' +
+        '<div style="text-align:right"><div style="font-size:26px;font-weight:800">' + hm(nextDate.getHours() + nextDate.getMinutes() / 60) + '</div>' +
+        '<div class="muted">' + countdown + '</div></div></div>' +
+      '</div>' +
+      '<div class="card" style="margin-top:14px">' + rows + sunrise + '</div>' +
+      '<div class="card" style="margin-top:14px">' +
+        '<div class="muted" style="font-weight:700;color:var(--ink)">Запрещённые времена</div>' +
+        '<div style="margin-top:6px">' + forb + '</div>' +
+        '<div class="hint">С запасом: после восхода +15 мин, зенит за 10 мин до Зухра.</div>' +
+      '</div>' +
+      '<div class="card" style="margin-top:14px">' +
+        '<div class="muted">Местоположение: ' + geo.lat.toFixed(4) + ', ' + geo.lon.toFixed(4) + '</div>' +
+        '<div class="muted" style="margin-top:4px">Время по часовому поясу устройства: ' + tzs + '</div>' +
+        '<div style="height:10px"></div>' +
+        '<button class="btn ghost" id="geoBtn">Обновить местоположение</button>' +
+        '<div style="height:10px"></div>' +
+        '<button class="btn ghost" id="geoClear">Сбросить координаты</button>' +
+      '</div>' +
+      '<div style="height:12px"></div>' +
+    '</div>';
+  }
+
+  function bindTime(){
+    function locate(){
+      if(!navigator.geolocation){ toast('Геолокация недоступна'); return; }
+      toast('Определяю местоположение…');
+      navigator.geolocation.getCurrentPosition(function(pos){
+        saveGeo(pos.coords.latitude, pos.coords.longitude);
+        toast('Местоположение определено');
+        render();
+      }, function(err){
+        toast('Не удалось: ' + (err.message || 'ошибка'));
+      }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 3600000 });
+    }
+    var gb = document.getElementById('geoBtn');
+    if(gb) gb.addEventListener('click', locate);
+    var gm = document.getElementById('geoManual');
+    if(gm) gm.addEventListener('click', function(){
+      var la = parseFloat(document.getElementById('latIn').value);
+      var lo = parseFloat(document.getElementById('lonIn').value);
+      if(!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180){
+        toast('Введите корректные координаты');
+        return;
+      }
+      saveGeo(la, lo);
+      toast('Координаты сохранены');
+      render();
+    });
+    var gc = document.getElementById('geoClear');
+    if(gc) gc.addEventListener('click', function(){
+      try{ localStorage.removeItem('kada.geo'); }catch(e){}
+      render();
+    });
   }
 
   function journalHTML(){
@@ -1511,7 +1703,7 @@
   }
 
   var swipeX = 0, swipeY = 0, swipeMoved = false;
-  var TABS = ['today','journal','history','stats','settings'];
+  var TABS = ['today','time','journal','history','stats','settings'];
   function goTab(ni){
     if(ni < 0 || ni >= TABS.length) return;
     if(ui.tab === 'today' && TABS[ni] !== 'today' && ui.pending.some(function(v){ return v !== 0; })){
@@ -1572,13 +1764,17 @@
     }).catch(function(){});
   }
 
+  setInterval(function(){
+    if(ui.tab === 'time' && !ui.modal && !ui.syncModal) render();
+  }, 30000);
+
   (async function boot(){
     loadSyncCfg();
     await load();
     if(location.hash.indexOf('#demo') === 0 && !state.settings.birth){
       seedDemo();
       var parts = location.hash.split('-');
-      if(parts[1] === 'journal' || parts[1] === 'settings' || parts[1] === 'history' || parts[1] === 'stats') ui.tab = parts[1];
+      if(parts[1] === 'journal' || parts[1] === 'settings' || parts[1] === 'history' || parts[1] === 'stats' || parts[1] === 'time') ui.tab = parts[1];
     }
     todayDraft();
     render();
