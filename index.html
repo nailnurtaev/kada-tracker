@@ -145,6 +145,11 @@
   html[data-theme="dark"] .xbtn{background:#7a2f2a}
   html[data-theme="dark"] .btn{background:#2f5d33; color:#e9dcc2}
   html[data-theme="dark"] .btn.ghost{background:#332c22; color:#cdb98f}
+  html[data-theme="dark"] .seg{background:#332c22}
+  html[data-theme="dark"] .seg button{color:#9c8767}
+  html[data-theme="dark"] .seg button.on{background:#4a4030; color:#e6d7bb; box-shadow:none}
+  html[data-theme="dark"] .monthnav button{background:#3a3226; border-color:#4a4030; color:#cdb98f}
+  html[data-theme="dark"] .preview{background:#3a3226; color:#d6c6a9}
   html[data-theme="dark"] .day[style]{background:#4a4030 !important}
   html[data-theme="dark"] .day[style] .tnm,
   html[data-theme="dark"] .day[style] .trng2{color:var(--ink) !important}
@@ -444,7 +449,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '67';
+  var APP_VERSION = '68';
   var KEY = 'kada.v1';
 
   var state = {
@@ -591,8 +596,8 @@
       '<form id="setupForm">' +
         '<label>Имя (необязательно)</label><input type="text" name="name" placeholder="как к вам обращаться" autocomplete="given-name">' +
         '<label>Дата рождения</label><input type="date" name="birth" required>' +
-        '<label>Возраст булюга (лунных лет)</label><input type="number" name="age" value="15" min="9" max="20" step="1">' +
-        '<label>Начало чтения намаза</label><input type="date" name="start" required>' +
+        '<label>Возраст совершеннолетия (булюг, лунных лет)</label><input type="number" name="age" value="15" min="12" max="15" step="1">' +
+        '<label>Начал совершать намаз</label><input type="date" name="start" required>' +
         '<div class="check"><input type="checkbox" name="vitr" checked id="vitrChk"><label for="vitrChk" style="margin:0">Учитывать витр (6 намазов)</label></div>' +
         '<div class="preview" id="setupPreview">Введите даты</div>' +
         '<div style="height:14px"></div>' +
@@ -650,7 +655,7 @@
     return {
       name: (form.name && form.name.value || '').trim(),
       birth: form.birth.value,
-      age: Number(form.age.value) || 15,
+      age: Math.max(12, Math.min(15, Number(form.age.value) || 15)),
       start: form.start.value,
       vitr: form.vitr.checked
     };
@@ -1946,9 +1951,9 @@
       '<form id="setForm">' +
         '<label>Имя</label><input type="text" name="name" value="' + esc(s.name||'') + '" placeholder="как к вам обращаться" autocomplete="given-name">' +
         '<label>Дата рождения</label><input type="date" name="birth" value="' + (s.birth||'') + '">' +
-        '<label>Возраст булюга (лунных лет)</label><input type="number" name="age" min="9" max="20" step="1" value="' + (s.age||15) + '">' +
-        '<label>Совершеннолетие (пусто = 15 лунных лет)</label><input type="date" name="bulugh" value="' + (s.bulugh||'') + '">' +
-        '<label>Начало чтения намаза</label><input type="date" name="start" value="' + (s.start||'') + '">' +
+        '<label>Совершеннолетие (по умолчанию 15 лунных лет) или дата принятия Ислама</label><input type="date" name="bulugh" value="' + (s.bulugh||'') + '">' +
+        '<label>Возраст совершеннолетия (булюг, лунных лет)</label><input type="number" name="age" min="12" max="15" step="1" value="' + (s.age||15) + '">' +
+        '<label>Начал совершать намаз</label><input type="date" name="start" value="' + (s.start||'') + '">' +
         '<div class="check"><input type="checkbox" id="v2" name="vitr" ' + (s.vitr?'checked':'') + '><label for="v2" style="margin:0">Учитывать витр</label></div>' +
         '<label>Темп восполнения када намаза в день</label><input type="number" name="pace" min="1" max="1000" step="1" value="' + (s.pace||18) + '">' +
         '<div class="preview" id="setPreview"></div>' +
@@ -2032,7 +2037,7 @@
       e.preventDefault();
       state.settings.name = (form.name.value || '').trim();
       state.settings.birth = form.birth.value;
-      state.settings.age = Number(form.age.value) || 15;
+      state.settings.age = Math.max(12, Math.min(15, Number(form.age.value) || 15));
       state.settings.bulugh = form.bulugh.value;
       state.settings.start = form.start.value;
       state.settings.vitr = form.vitr.checked;
