@@ -399,7 +399,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '55';
+  var APP_VERSION = '58';
   var KEY = 'kada.v1';
 
   var state = {
@@ -692,33 +692,52 @@
   function saveGeo(lat, lon){
     try{ localStorage.setItem('kada.geo', JSON.stringify({ lat: lat, lon: lon })); }catch(e){}
   }
+  function applyLocalOverrides(t, now, geo){
+    if(!geo) return t;
+    var lat = geo.lat, lon = geo.lon;
+    var tj = (lat >= 36.5 && lat <= 41.2 && lon >= 67.2 && lon <= 75.3);
+    if(tj){
+      t.dhuhr = (now.getDay() === 5) ? 13 : (12 + 40 / 60);
+      t.fixed = 'tj';
+    }
+    return t;
+  }
+  function lastThirdStart(t, tNext){
+    var night = 24 + tNext.fajr - t.isha;
+    return tNext.fajr + 24 - night / 3;
+  }
   function spansOf(t, tNext, now){
     var fri = now && now.getDay() === 5;
     return [
       { key:'fajr',    name:'Фаджр',  icon:0, a:t.fajr,    b:t.sunrise },
       { key:'dhuhr',   name:(fri ? 'Джума' : 'Зухр'), icon:1, a:t.dhuhr,   b:t.asr },
-      { key:'asr',     name:'Аср',    icon:2, a:t.asr,     b:t.maghrib - 0.5 },
-      { key:'maghrib', name:'Магриб', icon:3, a:t.maghrib, b:t.isha },
-      { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:tNext.fajr },
-      { key:'witr',    name:'Витр',   icon:5, a:t.isha + 0.0001, b:tNext.fajr }
+      { key:'asr',     name:'Аср',    icon:2, a:t.asr,     b:t.maghrib - 10 / 60 },
+      { key:'maghrib', name:'Магриб', icon:3, a:t.maghrib + 10 / 60, b:t.isha },
+      { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:tNext.fajr + 24 },
+      { key:'witr',    name:'Витр (после Иша) желательно', icon:5, a:lastThirdStart(t, tNext), b:tNext.fajr + 24 }
     ];
   }
   function currentStatus(now, t, tNext){
     var h = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    var zen = (t.fixed === 'tj' ? 15 : 20) / 60;
     var mk = [
-      { name:'Восход', a:t.sunrise, b:t.sunrise + 0.25 },
-      { name:'Зенит', a:t.dhuhr - 20 / 60, b:t.dhuhr },
-      { name:'Закат', a:t.maghrib - 30 / 60, b:t.maghrib }
+      { name:'Восход солнца (шурук)', a:t.sunrise, b:t.sunrise + 20 / 60 },
+      { name:'Солнце в зените (истива)', a:t.dhuhr - zen, b:t.dhuhr },
+      { name:'Закат солнца', a:t.maghrib - 10 / 60, b:t.maghrib + 10 / 60 }
     ];
     for(var i = 0; i < mk.length; i++){
       if(h >= mk[i].a && h < mk[i].b) return { type:'forbidden', name:mk[i].name, left:(mk[i].b - h) };
     }
-    var allowA = t.sunrise + 0.25, allowB = t.dhuhr - 20 / 60;
+    var allowA = t.sunrise + 20 / 60, allowB = t.dhuhr - zen;
     if(h >= allowA && h < allowB) return { type:'allowed', name:'Разрешенное время', left:(allowB - h) };
-    if(h < t.fajr) return { type:'prayer', name:'Иша', left:(t.fajr - h) };
+    if(h < t.fajr || h >= t.isha){
+      var endH = tNext.fajr + 24;
+      var hh = (h < t.fajr) ? (h + 24) : h;
+      return { type:'prayer', name:'Иша', key:'isha', left:(endH - hh) };
+    }
     var sp = spansOf(t, tNext, now);
     for(var j = 0; j < sp.length; j++){
-      if(h >= sp[j].a && h < sp[j].b) return { type:'prayer', name:sp[j].name, left:(sp[j].b - h) };
+      if(h >= sp[j].a && h < sp[j].b) return { type:'prayer', name:sp[j].name, key:sp[j].key, left:(sp[j].b - h) };
     }
     return null;
   }
@@ -747,7 +766,7 @@
     if(geo){
       var nowT = new Date();
       var moptT = methodOpts();
-      var tt = sunTimes(nowT, geo.lat, geo.lon, moptT);
+      var tt = applyLocalOverrides(sunTimes(nowT, geo.lat, geo.lon, moptT), nowT, geo);
       var tmrwT = new Date(nowT.getFullYear(), nowT.getMonth(), nowT.getDate() + 1, 12);
       var tt2 = sunTimes(tmrwT, geo.lat, geo.lon, moptT);
       var stt = currentStatus(nowT, tt, tt2);
@@ -965,7 +984,7 @@
 
     var now = new Date();
     var mopt = methodOpts();
-    var t = sunTimes(now, geo.lat, geo.lon, mopt);
+    var t = applyLocalOverrides(sunTimes(now, geo.lat, geo.lon, mopt), now, geo);
     var isFri = now.getDay() === 5;
     var pray = [
       { key:'fajr', name:'Фаджр', icon:0 },
@@ -998,11 +1017,12 @@
     var tNext = sunTimes(tmrw, geo.lat, geo.lon, mopt);
     var spans = spansOf(t, tNext, now);
     var H = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    var zen = (t.fixed === 'tj' ? 15 : 20) / 60;
     var mk = [
-      { kind:'makruh', name:'Восход', iconSvg: PRAYER_ICONS[0], a:t.sunrise, b:t.sunrise + 15 / 60 },
-      { kind:'allowed', name:'Разрешенное время', iconSvg: MK_ICONS.allowed, a:t.sunrise + 15 / 60, b:t.dhuhr - 20 / 60 },
-      { kind:'makruh', name:'Зенит', iconSvg: MK_ICONS.zenith, a:t.dhuhr - 20 / 60, b:t.dhuhr },
-      { kind:'makruh', name:'Закат', iconSvg: PRAYER_ICONS[3], a:t.maghrib - 30 / 60, b:t.maghrib }
+      { kind:'makruh', name:'Восход солнца (шурук)', iconSvg: PRAYER_ICONS[0], a:t.sunrise, b:t.sunrise + 20 / 60 },
+      { kind:'allowed', name:'Разрешенное время', iconSvg: MK_ICONS.allowed, a:t.sunrise + 20 / 60, b:t.dhuhr - zen },
+      { kind:'makruh', name:'Солнце в зените (истива)', iconSvg: MK_ICONS.zenith, a:t.dhuhr - zen, b:t.dhuhr },
+      { kind:'makruh', name:'Закат солнца', iconSvg: PRAYER_ICONS[3], a:t.maghrib - 10 / 60, b:t.maghrib + 10 / 60 }
     ];
     var entries = spans.map(function(sp){
       return { kind:'prayer', key:sp.key, name:sp.name, icon:sp.icon, a:sp.a, b:sp.b };
@@ -1010,7 +1030,8 @@
     entries.sort(function(x, y){ return x.a - y.a; });
     var stNow = currentStatus(now, t, tNext);
     var rows = entries.map(function(e){
-      var cur = !!(stNow && stNow.type === e.kind && stNow.name === e.name);
+      var cur = !!(stNow && stNow.type === e.kind &&
+        ((stNow.key && e.key === stNow.key) || (!stNow.key && e.name === stNow.name)));
       var style = cur ? ' style="background:#e2c69c;border-radius:10px;padding-left:6px;padding-right:6px"' : '';
       if(e.kind === 'prayer'){
         return '<div class="day"' + style + '><div class="trow">' +
@@ -1018,12 +1039,17 @@
             '<span class="tnmtext">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
           '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
       }
-      var sub = (e.kind === 'allowed' ? 'можно читать' : 'нежелательное время') + (cur ? ' · сейчас' : '');
-      var col = (e.kind === 'allowed' ? 'var(--green)' : 'var(--red)');
+      if(e.kind === 'allowed'){
+        return '<div class="day"' + style + '><div class="trow">' +
+          '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
+          '<span class="tnmtext">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
+          '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
+      }
+      var sub = (cur ? 'сейчас' : '');
       return '<div class="day"' + style + '><div class="trow">' +
         '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
-        '<span class="tnmtext">' + e.name + '<span class="tnext">' + sub + '</span></span></div>' +
-        '<div class="trng2" style="color:' + col + '">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
+        '<span class="tnmtext" style="color:var(--red)">' + e.name + (sub ? '<span class="tnext" style="color:var(--red)">' + sub + '</span>' : '') + '</span></div>' +
+        '<div class="trng2" style="color:var(--red)">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
     }).join('');
 
     var sunrise = '';
@@ -1042,12 +1068,12 @@
     return head +
     '<div class="wrap">' +
       '<div class="card">' +
-        '<div class="row"><div><div class="muted">Следующий намаз</div>' +
-        '<div style="font-size:20px;font-weight:800;margin-top:2px">«' + nextName + '»' + (tomorrow ? ' (завтра)' : '') + '</div></div>' +
-        '<div style="text-align:right"><div style="font-size:17px;font-weight:700">' + countdown + '</div></div></div>' +
+        '<div class="row" style="align-items:flex-end"><div><div class="muted">Следующий намаз</div>' +
+        '<div style="font-size:20px;font-weight:800;margin-top:2px">«' + nextName + '»</div></div>' +
+        '<div style="text-align:right;padding-bottom:2px"><div style="font-size:17px;font-weight:700">' + countdown + '</div></div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' + rows + sunrise +
-        '<div class="hint">Красным — промежуток, в который намаз не читается: восход +15 мин, зенит за 20 мин до Зухра, закат за 30 мин до Магриба.</div>' +
+        '<div class="hint">Красным — промежуток, когда намаз не читается: восход +20 мин, зенит перед Зухром, закат 10 мин до и 10 мин после.</div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
         '<div class="muted" style="font-weight:700;color:var(--ink)">Нежелательное время для добровольных (нафль, сунна) намазов</div>' +
