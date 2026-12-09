@@ -399,7 +399,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '53';
+  var APP_VERSION = '54';
   var KEY = 'kada.v1';
 
   var state = {
@@ -888,6 +888,7 @@
     var totalAll = c.perPrayer.reduce(function(a, p){ return a + p.total; }, 0);
     var pct = totalAll ? Math.min(100, c.totalDone / totalAll * 100) : 0;
     var pace = Math.max(1, Number(state.settings.pace) || 18);
+    var dev7 = st.last7 - pace * 7;
     var planDate = c.remaining > 0 ? C.addDays(C.today(), Math.ceil(c.remaining / pace)) : null;
     var rows = c.perPrayer.map(function(p, i){
       var pc = p.total ? Math.round(p.done / p.total * 100) : 0;
@@ -906,8 +907,8 @@
         '<div class="stat"><div class="k">Сегодня</div><div class="v" style="color:' + (st.todayDone >= pace ? 'var(--green)' : 'var(--red)') + '">' + nf(st.todayDone) + '</div></div>' +
         '<div class="stat"><div class="k">За 7 дней</div><div class="v" style="color:' + (st.last7 >= pace * 7 ? 'var(--green)' : 'var(--red)') + '">' + nf(st.last7) + '</div></div>' +
         '<div class="stat"><div class="k">Средний темп</div><div class="v" style="color:' + (st.avg7 >= pace ? 'var(--green)' : 'var(--red)') + '">' + st.avg7.toFixed(1).replace('.', ',') + ' <small>в день</small></div></div>' +
-        '<div class="stat"><div class="k">Отклонение от плана</div><div class="v" style="color:' + (st.deviation < 0 ? 'var(--red)' : 'var(--green)') + '">' +
-          (st.deviation > 0 ? '+' : '') + nf(st.deviation) + '</div></div>' +
+        '<div class="stat"><div class="k">Отклонение от плана за 7 дней</div><div class="v" style="color:' + (dev7 < 0 ? 'var(--red)' : 'var(--green)') + '">' +
+          (dev7 > 0 ? '+' : '') + nf(dev7) + '</div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
         '<div class="muted">Темп плана: ' + nf(state.settings.pace) + ' в день</div>' +
@@ -996,8 +997,9 @@
       return { kind:'prayer', key:sp.key, name:sp.name, icon:sp.icon, a:sp.a, b:sp.b };
     }).concat(mk);
     entries.sort(function(x, y){ return x.a - y.a; });
+    var stNow = currentStatus(now, t, tNext);
     var rows = entries.map(function(e){
-      var cur = (H >= e.a && H < e.b);
+      var cur = !!(stNow && stNow.type === e.kind && stNow.name === e.name);
       var style = cur ? ' style="background:#e2c69c;border-radius:10px;padding-left:6px;padding-right:6px"' : '';
       if(e.kind === 'prayer'){
         return '<div class="day"' + style + '><div class="trow">' +
