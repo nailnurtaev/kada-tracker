@@ -54,6 +54,11 @@
   .mini .pic{width:16px; height:16px}
   .mini.off{opacity:.22}
   .micons{display:flex; gap:3px; margin:3px 0 1px}
+  .jgrid{display:flex; gap:12px; margin-top:5px; align-items:flex-end}
+  .jcell{display:flex; flex-direction:column; align-items:center; gap:1px}
+  .jcell b{font-size:13px; color:var(--ink); font-variant-numeric:tabular-nums}
+  .jcell .mini{width:20px; height:20px; flex:0 0 20px}
+  .jcell .mini .pic{width:18px; height:18px}
   .tiny{display:inline-flex; width:18px; height:18px; vertical-align:-4px; margin-right:6px}
   .tiny .pic{width:18px; height:18px}
   .prayer .note{font-size:13.5px; color:var(--muted)}
@@ -382,7 +387,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '43';
+  var APP_VERSION = '44';
   var KEY = 'kada.v1';
 
   var state = {
@@ -755,15 +760,14 @@
     '<div class="wrap">' +
       '<div class="card">' +
         '<div class="muted">Осталось восполнить</div>' +
-        '<div class="row" style="align-items:flex-end"><div class="big">' + nf(c.remaining) + ' <small>из ' + nf(totalAll) + ' када</small></div>' +
-        '<div style="font-weight:700;font-size:15px;line-height:1;color:var(--muted);padding-bottom:3px">' + pct.toFixed(2).replace('.', ',') + ' %</div></div>' +
+        '<div class="big">' + nf(c.remaining) + ' <small>из ' + nf(totalAll) + ' када</small></div>' +
         '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div>' +
-        '<div class="muted" style="margin-top:8px">Восполнено: ' + nf(c.totalDone) + ' (' + paidAgo(c.totalDone, c.perDay || 6) + ')</div>' +
+        '<div class="totline" style="margin-top:8px"><span>Восполнено: ' + nf(c.totalDone) + ' (' + paidAgo(c.totalDone, c.perDay || 6) + ')</span><span>' + pct.toFixed(2).replace('.', ',') + ' %</span></div>' +
       '</div>' +
       '<div class="grid2" style="margin-top:14px">' +
-        '<div class="stat"><div class="k">Сегодня</div><div class="v">' + nf(st.todayDone) + '</div></div>' +
-        '<div class="stat"><div class="k">За 7 дней</div><div class="v">' + nf(st.last7) + '</div></div>' +
-        '<div class="stat"><div class="k">Средний темп</div><div class="v">' + st.avg7.toFixed(1).replace('.', ',') + ' <small>в день</small></div></div>' +
+        '<div class="stat"><div class="k">Сегодня</div><div class="v" style="color:' + (st.todayDone >= pace ? 'var(--green)' : 'var(--red)') + '">' + nf(st.todayDone) + '</div></div>' +
+        '<div class="stat"><div class="k">За 7 дней</div><div class="v" style="color:' + (st.last7 >= pace * 7 ? 'var(--green)' : 'var(--red)') + '">' + nf(st.last7) + '</div></div>' +
+        '<div class="stat"><div class="k">Средний темп</div><div class="v" style="color:' + (st.avg7 >= pace ? 'var(--green)' : 'var(--red)') + '">' + st.avg7.toFixed(1).replace('.', ',') + ' <small>в день</small></div></div>' +
         '<div class="stat"><div class="k">Отклонение от плана</div><div class="v" style="color:' + (st.deviation < 0 ? 'var(--red)' : 'var(--green)') + '">' +
           (st.deviation > 0 ? '+' : '') + nf(st.deviation) + '</div></div>' +
       '</div>' +
@@ -778,7 +782,6 @@
       '<div class="card" style="margin-top:14px">' +
         '<table class="ptable"><thead><tr><th>Намаз</th><th>Восполнил</th><th>Осталось</th><th>%</th></tr></thead>' +
         '<tbody>' + rows + '</tbody></table>' +
-        '<div class="hint">Осталось = базовый долг − восполнено.</div>' +
       '</div>' +
       '<div style="height:10px"></div>' +
     '</div>';
@@ -803,13 +806,12 @@
     var rows = days.map(function(d){
       var row = state.journal[d];
       var sum = row.reduce(function(a,b){ return a + Number(b||0); }, 0);
-      var parts = row.map(function(v,i){ return v ? C.PRAYERS[i] + ' ' + v : ''; }).filter(Boolean).join(' · ');
-      var mic = C.PRAYERS.map(function(_, i){
-        return '<span class="mini' + (Number(row[i] || 0) ? '' : ' off') + '">' + PRAYER_ICONS[i] + '</span>';
+      var cells = C.PRAYERS.map(function(_, i){
+        var v = Number(row[i] || 0);
+        return '<div class="jcell"><span class="mini' + (v ? '' : ' off') + '">' + PRAYER_ICONS[i] + '</span><b>' + v + '</b></div>';
       }).join('');
       return '<div class="day"><div><div class="d">' + C.fmt(C.parseISO(d)) + '</div>' +
-        '<div class="micons">' + mic + '</div>' +
-        '<div class="t">' + esc(parts) + '</div></div>' +
+        '<div class="jgrid">' + cells + '</div></div>' +
         '<div style="display:flex;align-items:center;gap:10px"><div class="sum">' + sum + '</div>' +
         '<button data-edit="' + d + '">Изменить</button></div></div>';
     }).join('');
@@ -818,11 +820,14 @@
       return a + (state.journal[d] || []).reduce(function(x, v){ return x + Number(v || 0); }, 0);
     }, 0);
 
+    var jHint = all.length
+      ? ('С ' + C.fmt(C.parseISO(all[all.length - 1])) + ' записано ' + all.length + ' ' + plural(all.length, ['день', 'дня', 'дней']) + ' восполнения')
+      : 'Записей пока нет';
     return '' +
-    pageHeader('Журнал', all.length + ' дн. с записями') +
+    pageHeader('Журнал', jHint) +
     '<div class="wrap">' +
       '<button class="btn" id="addDay">Добавить день</button>' +
-      '<div class="card" style="margin-top:12px">' +
+      '<div class="card" style="margin-top:18px">' +
         '<div class="monthnav">' +
           '<button data-jmonth="' + shiftMonth(key, -1) + '">‹</button>' +
           '<div class="mlabel">' + monthLabel(key) + '</div>' +
@@ -946,14 +951,14 @@
     var isCurrent = ui.month === monthKey(C.toISO(C.today()));
 
     return '' +
-    pageHeader('История', 'Сколько када выполнено по дням') +
+    pageHeader('История', '') +
     '<div class="wrap">' +
       '<div class="card">' +
         '<div class="grid2">' +
           '<div class="stat"><div class="k">За месяц</div><div class="v">' + nf(total) + '</div></div>' +
           '<div class="stat"><div class="k">Дней с записями</div><div class="v">' + filled.length + '</div></div>' +
           '<div class="stat"><div class="k">Среднее в день</div><div class="v">' + avg.toFixed(1).replace('.', ',') + '</div></div>' +
-          '<div class="stat"><div class="k">Всего прочитано</div><div class="v">' + nf(C.compute(model()).totalDone) + '</div></div>' +
+          '<div class="stat"><div class="k">Всего восполнено</div><div class="v">' + nf(C.compute(model()).totalDone) + '</div></div>' +
         '</div>' +
       '</div>' +
       '<div class="card">' +
@@ -1308,7 +1313,7 @@
     var c = C.compute(s);
     var hasAdj = (state.adjust || []).some(function(v){ return Number(v) > 0; });
     return '' +
-    pageHeader('Настройки', 'Расчёт и данные') +
+    pageHeader('Настройки', '') +
     '<div class="wrap"><div class="card">' +
       '<form id="setForm">' +
         '<label>Имя</label><input type="text" name="name" value="' + esc(s.name||'') + '" placeholder="как к вам обращаться" autocomplete="given-name">' +
