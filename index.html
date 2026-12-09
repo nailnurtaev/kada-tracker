@@ -406,7 +406,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '60';
+  var APP_VERSION = '61';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1142,7 +1142,7 @@
             '<text x="100" y="184" class="clab">Ю</text>' +
             '<text x="24" y="106" class="clab">З</text>' +
             '<g id="qbNeedle" transform="rotate(' + br.toFixed(1) + ' 100 100)">' +
-              '<path d="M100 26 L112 100 L100 92 L88 100 Z" fill="#b3261e"/>' +
+              '<rect x="92" y="4" width="16" height="16" rx="2" fill="#151515"/><rect x="92" y="9" width="16" height="4" fill="#c9a227"/><path d="M100 26 L112 100 L100 92 L88 100 Z" fill="#b3261e"/>' +
               '<circle cx="100" cy="100" r="5.5" fill="#b3261e"/>' +
             '</g>' +
           '</svg>' +
@@ -1150,8 +1150,11 @@
         '<div class="muted" style="text-align:center">Направление на Каабу: <b>' + Math.round(br) + '°</b> от севера</div>' +
         '<div class="muted" id="qbHeading" style="text-align:center;margin-top:4px">Компас выключен</div>' +
         '<div class="muted" style="text-align:center;margin-top:4px">До Каабы: ' + Math.round(dist).toLocaleString('ru-RU') + ' км</div>' +
+        '<div class="hint" style="text-align:center;margin-top:2px">Стрелка указывает на Каабу (чёрный куб).</div>' +
         '<div style="height:12px"></div>' +
         '<button class="btn" id="qbOn">Включить компас</button>' +
+        '<div style="height:10px"></div>' +
+        '<button class="btn ghost" id="qbStatic">Без компаса (по северу)</button>' +
         '<div class="hint">Держите телефон ровно экраном вверх. Если стрелка «пляшет» — откалибруйте датчик, описав телефоном восьмёрку.</div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
@@ -1166,20 +1169,24 @@
     var geo = loadGeo();
     if(!geo) return;
     var br = qiblaBearing(geo.lat, geo.lon);
+    var smooth = null;
+    var started = false;
+
     function paint(){
       var g = document.getElementById('qbNeedle');
       if(g){
-        var ang = br - (qiblaState.heading == null ? 0 : qiblaState.heading);
+        var ang = (qiblaState.static || qiblaState.heading == null) ? br : (br - qiblaState.heading);
         g.setAttribute('transform', 'rotate(' + ang.toFixed(1) + ' 100 100)');
       }
       var info = document.getElementById('qbHeading');
       if(info){
-        info.textContent = (qiblaState.heading == null)
-          ? 'Компас выключен'
-          : ('Поворот телефона: ' + Math.round(qiblaState.heading) + '°');
+        if(qiblaState.static) info.textContent = 'Статичное направление от севера';
+        else if(qiblaState.heading == null) info.textContent = 'Компас выключен';
+        else info.textContent = 'Поворот телефона: ' + Math.round(qiblaState.heading) + '°';
       }
     }
     paint();
+
     var btn = document.getElementById('qbOn');
     if(btn) btn.addEventListener('click', async function(){
       try{
@@ -1188,18 +1195,49 @@
           if(perm !== 'granted'){ toast('Нет доступа к датчикам'); return; }
         }
       }catch(e){}
-      function onOrient(e){
+
+      qiblaState.static = false;
+      var lastTs = 0;
+      function handle(e){
         var h = null;
-        if(typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;
-        else if(e.alpha != null) h = 360 - e.alpha;
-        if(h != null){ qiblaState.heading = h; paint(); }
+        if(typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)){
+          h = e.webkitCompassHeading;
+        }else if(e.absolute === true || e.type === 'deviceorientationabsolute'){
+          if(e.alpha != null) h = (360 - e.alpha) % 360;
+        }
+        if(h == null) return;
+        started = true;
+        if(smooth == null) smooth = h;
+        else {
+          var d = ((h - smooth + 540) % 360) - 180;
+          smooth = (smooth + d * 0.18 + 360) % 360;
+        }
+        qiblaState.heading = smooth;
+        var now = Date.now();
+        if(now - lastTs > 60){ lastTs = now; paint(); }
       }
-      window.addEventListener('deviceorientationabsolute', onOrient, true);
-      window.addEventListener('deviceorientation', onOrient, true);
+
+      window.addEventListener('deviceorientationabsolute', handle, true);
+      var relativeFallback = function(e){
+        if(e.absolute === true) handle(e);
+      };
+      window.addEventListener('deviceorientation', handle, true);
+      window.__qbHandler = handle;
+
       toast('Компас включён');
       setTimeout(function(){
-        if(qiblaState.heading == null) toast('Датчик не отвечает — проверьте калибровку');
-      }, 1800);
+        if(!started){
+          toast('Абсолютный датчик не отвечает — включите «Без компаса»');
+        }
+      }, 2000);
+    });
+
+    var st = document.getElementById('qbStatic');
+    if(st) st.addEventListener('click', function(){
+      qiblaState.static = true;
+      qiblaState.heading = null;
+      paint();
+      toast('Стрелка по северу');
     });
   }
 
