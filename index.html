@@ -126,9 +126,29 @@
   .hrow.zero .hv{color:#b6bfcc; font-weight:600}
   .syncbox{background:#eddbbe; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; color:var(--muted); margin-top:10px}
   html[data-theme="dark"]{
-    --bg:#241f18; --card:#332c22; --ink:#f2e8d5; --muted:#b9a887;
-    --line:#4a4030; --green:#7bbf7f; --red:#e07a72;
+    --bg:#211c15; --card:#2f2820; --ink:#d6c6a9; --muted:#9c8767;
+    --line:#453b2c; --green:#79b87e; --red:#d98b84;
   }
+  html[data-theme="dark"] .stepper button{
+    background:#332c22; border-color:#453b2c;
+  }
+  html[data-theme="dark"] .stepper button[data-d="-1"],
+  html[data-theme="dark"] .stepper button[data-md="-1"]{
+    background:#2c3527; border-color:#40503a; color:#8fce93;
+  }
+  html[data-theme="dark"] .stepper button[data-d="1"],
+  html[data-theme="dark"] .stepper button[data-md="1"]{
+    background:#362826; border-color:#4f3833; color:#dc8f88;
+  }
+  html[data-theme="dark"] .stepper .val{color:var(--ink)}
+  html[data-theme="dark"] .okbtn{background:#2f5d33}
+  html[data-theme="dark"] .xbtn{background:#7a2f2a}
+  html[data-theme="dark"] .btn{background:#2f5d33; color:#e9dcc2}
+  html[data-theme="dark"] .btn.ghost{background:#332c22; color:#cdb98f}
+  html[data-theme="dark"] .day[style]{background:#4a4030 !important}
+  html[data-theme="dark"] .day[style] .tnm,
+  html[data-theme="dark"] .day[style] .trng2{color:var(--ink) !important}
+  html[data-theme="dark"] .toast{background:#3a3226}
   html[data-theme="dark"] .prayer-ic{background:#3d3426; border-color:#4a4030}
   html[data-theme="dark"] .stat,
   html[data-theme="dark"] .syncbox,
@@ -424,7 +444,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '66';
+  var APP_VERSION = '67';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1930,7 +1950,7 @@
         '<label>Совершеннолетие (пусто = 15 лунных лет)</label><input type="date" name="bulugh" value="' + (s.bulugh||'') + '">' +
         '<label>Начало чтения намаза</label><input type="date" name="start" value="' + (s.start||'') + '">' +
         '<div class="check"><input type="checkbox" id="v2" name="vitr" ' + (s.vitr?'checked':'') + '><label for="v2" style="margin:0">Учитывать витр</label></div>' +
-        '<label>Темп плана, када в день</label><input type="number" name="pace" min="1" max="1000" step="1" value="' + (s.pace||18) + '">' +
+        '<label>Темп восполнения када намаза в день</label><input type="number" name="pace" min="1" max="1000" step="1" value="' + (s.pace||18) + '">' +
         '<div class="preview" id="setPreview"></div>' +
         '<label>Тема</label><select name="theme">' +
           '<option value="light"' + ((s.theme||'light') === 'light' ? ' selected' : '') + '>Светлая (песок)</option>' +
@@ -1940,8 +1960,8 @@
           ['0.9','1','1.1','1.2'].map(function(v){ return '<option value="' + v + '"' + (String(s.fontScale||1) === v ? ' selected' : '') + '>' + Math.round(Number(v)*100) + '%</option>'; }).join('') +
         '</select>' +
         '<label>План: закрыть к дате</label><input type="date" name="planDate" value="' + (s.planDate||'') + '">' +
-        '<div class="check"><input type="checkbox" name="jumaFixed" id="jfChk" ' + (s.jumaFixed?'checked':'') + '><label for="jfChk" style="margin:0">Пятница: фиксированное время Джумы</label></div>' +
-        '<label>Время Джумы</label><input type="time" name="jumaTime" value="' + (s.jumaTime||'13:00') + '">' +
+        '<div class="check"><input type="checkbox" name="jumaFixed" id="jfChk" ' + (s.jumaFixed?'checked':'') + '><label for="jfChk" style="margin:0">Фиксированное время Джума намаза</label></div>' +
+        '<label>Время Джума намаза</label><input type="time" name="jumaTime" value="' + (s.jumaTime||'13:00') + '">' +
         '<label>Поправки времени, минуты</label>' +
         '<div class="grid3">' +
           ['fajr','dhuhr','asr','maghrib','isha'].map(function(k){
@@ -1949,11 +1969,11 @@
             return '<div><div class="muted" style="font-size:11px">' + nm + '</div><input type="number" name="off_' + k + '" min="-30" max="30" step="1" value="' + Number((s.offsets||{})[k]||0) + '"></div>';
           }).join('') +
         '</div>' +
-        '<label>Мазхаб (время Асра)</label><select name="madhab">' +
+        '<label>Мазхаб (время Аср намаза)</label><select name="madhab">' +
           '<option value="shafi"' + ((s.madhab||'shafi') === 'shafi' ? ' selected' : '') + '>Стандартный (Шафии, тень ×1)</option>' +
           '<option value="hanafi"' + (s.madhab === 'hanafi' ? ' selected' : '') + '>Ханафитский (тень ×2)</option>' +
         '</select>' +
-        '<label>Метод расчёта Фаджра и Иши</label><select name="method">' +
+        '<label>Метод расчёта Фаджр и Иша намаза</label><select name="method">' +
           '<option value="mwl"' + ((s.method||'mwl') === 'mwl' ? ' selected' : '') + '>Всемирная мусульманская лига (18° / 17°)</option>' +
           '<option value="umm"' + (s.method === 'umm' ? ' selected' : '') + '>Umm al-Qura (18,5°; Иша через 90 мин)</option>' +
           '<option value="isna"' + (s.method === 'isna' ? ' selected' : '') + '>ISNA (15° / 15°)</option>' +
@@ -2250,10 +2270,14 @@
     applyTheme();
     if(location.hash.indexOf('#demo') === 0 && !state.settings.birth){
       seedDemo();
-      var parts = location.hash.split('-');
-      if(parts[1] === 'journal'){ ui.tab = 'history'; ui.histMode = 'jrn'; }
-      else if(parts[1] === 'settings' || parts[1] === 'history' || parts[1] === 'stats' || parts[1] === 'time' || parts[1] === 'qibla') ui.tab = parts[1];
     }
+    (function(){
+      var hh = location.hash.replace(/^#/, '');
+      var parts = hh.split('-');
+      var ptab = (parts[0] === 'demo') ? parts[1] : parts[0];
+      if(ptab === 'journal'){ ui.tab = 'history'; ui.histMode = 'jrn'; }
+      else if(ptab === 'settings' || ptab === 'history' || ptab === 'stats' || ptab === 'time' || ptab === 'qibla') ui.tab = ptab;
+    })();
     todayDraft();
     render();
     try{
