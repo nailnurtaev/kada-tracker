@@ -220,7 +220,7 @@
 <div id="app"></div>
 <nav id="nav" style="display:none">
   <div class="inner">
-    <button data-tab="today" class="on"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-5h4v5"/></svg></span>Сегодня</button>
+    <button data-tab="today" class="on"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-5h4v5"/></svg></span>Када</button>
     <button data-tab="time"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><path d="M7 3h10v2l-5 6 5 6v4H7v-4l5-6-5-6z"/></svg></span>Время</button>
     <button data-tab="history"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>История</button>
     <button data-tab="stats"><span class="ic"><svg viewBox="0 0 24 24" class="nic"><path d="M5 20V10M12 20V4M19 20v-6"/></svg></span>Статистика</button>
@@ -415,6 +415,10 @@
     Object.keys(out.journal).forEach(function(d){
       if(!out.stamps[d]) out.stamps[d] = 1;
     });
+    var lf = local.fasts || {}, rf = remote.fasts || {};
+    var lfs = ((local.fastStamps || {}).t || 0), rfs = ((remote.fastStamps || {}).t || 0);
+    out.fasts = (rfs > lfs) ? { done: Number(rf.done||0), add: Number(rf.add||0) } : { done: Number(lf.done||0), add: Number(lf.add||0) };
+    out.fastStamps = { t: Math.max(lfs, rfs) };
     out.adjust = [0,0,0,0,0,0];
     out.adjustStamps = [0,0,0,0,0,0];
     for(var ai = 0; ai < 6; ai++){
@@ -449,7 +453,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '70';
+  var APP_VERSION = '71';
   var KEY = 'kada.v1';
 
   var state = {
@@ -459,9 +463,11 @@
     stamps: {},
     deleted: {},
     adjust: [0,0,0,0,0,0],
-    adjustStamps: [0,0,0,0,0,0]
+    adjustStamps: [0,0,0,0,0,0],
+    fasts: { done: 0, add: 0 },
+    fastStamps: { t: 0 }
   };
-  var ui = { tab:'today', draft:[0,0,0,0,0,0], pending:[0,0,0,0,0,0], jmonth:null, modal:null, syncModal:null, toast:'', month:null };
+  var ui = { tab:'today', draft:[0,0,0,0,0,0], pending:[0,0,0,0,0,0], fpending:0, jmonth:null, modal:null, syncModal:null, toast:'', month:null };
   var db = null, storageMode = 'memory';
   var deferredPrompt = null;
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt = e; });
@@ -508,6 +514,8 @@
     if(obj.stamps) state.stamps = obj.stamps;
     if(obj.deleted) state.deleted = obj.deleted;
     if(obj.adjust) state.adjust = obj.adjust;
+    if(obj.fasts) state.fasts = obj.fasts;
+    if(obj.fastStamps) state.fastStamps = obj.fastStamps;
     if(obj.adjustStamps) state.adjustStamps = obj.adjustStamps;
     if(obj.settingsUpdatedAt) state.settingsUpdatedAt = obj.settingsUpdatedAt;
   }
@@ -780,6 +788,38 @@
     var night = 24 + tNext.fajr - t.isha;
     return tNext.fajr + 24 - night / 3;
   }
+  function gregorianToJD(y, m, d){
+    if(m <= 2){ y -= 1; m += 12; }
+    var A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+  }
+  function hijriMonth(y, m, d){
+    var jd = gregorianToJD(y, m, d);
+    var l = jd - 1948440 + 10632;
+    var n = Math.floor((l - 1) / 10631);
+    l = l - 10631 * n + 354;
+    var j = (Math.floor((10985 - l) / 5316)) * (Math.floor((50 * l) / 17719)) + (Math.floor(l / 5670)) * (Math.floor((43 * l) / 15238));
+    l = l - (Math.floor((30 - j) / 15)) * (Math.floor((17719 * j) / 50)) - (Math.floor(j / 16)) * (Math.floor((15238 * j) / 43)) + 29;
+    var hm = Math.floor((24 * l) / 709);
+    return hm;
+  }
+  function fastBase(s){
+    var b = C.bulughDate(s), st = C.parseISO(s.start);
+    if(!b || !st || st <= b) return 0;
+    var cnt = 0, d = b;
+    while(d < st){
+      if(hijriMonth(d.getFullYear(), d.getMonth() + 1, d.getDate()) === 9) cnt++;
+      d = C.addDays(d, 1);
+    }
+    return cnt;
+  }
+  function fastStats(){
+    var base = fastBase(state.settings);
+    var f = state.fasts || { done: 0, add: 0 };
+    var total = base + Number(f.add || 0);
+    var done = Number(f.done || 0);
+    return { base: base, total: total, done: done, left: Math.max(0, total - done) };
+  }
   function spansOf(t, tNext, now){
     var fri = now && now.getDay() === 5;
     return [
@@ -873,10 +913,39 @@
           '<button class="xbtn" id="discardPending" title="Отменить">✗</button>' +
         '</div>' : '') +
       '</div>' +
+      fastCardHTML() +
       '<div style="height:10px"></div>' +
     '</div>';
   }
 
+  function fastCardHTML(){
+    var fs = fastStats();
+    var disp = Math.max(0, fs.left + ui.fpending);
+    var hasFP = ui.fpending !== 0;
+    return '<div class="card" style="margin-top:14px">' +
+      '<div class="row"><div class="name" style="font-weight:700">Када-пост</div>' +
+      '<div class="stepper">' +
+        '<button data-fstep="-1">−</button>' +
+        '<div class="val" id="fval">' + nf(disp) + '</div>' +
+        '<button data-fstep="1">+</button>' +
+      '</div></div>' +
+      '<div class="muted" style="margin-top:6px">Осталось дней: ' + nf(disp) + ' из ' + nf(fs.total) + ' · восполнено: ' + nf(fs.done) + '</div>' +
+      (hasFP ? '<div class="acts">' +
+        '<button class="okbtn" id="fApply" title="Сохранить">✓</button>' +
+        '<button class="xbtn" id="fDiscard" title="Отменить">✗</button>' +
+      '</div>' : '') +
+    '</div>';
+  }
+  function applyFasts(){
+    var f = state.fasts || { done: 0, add: 0 };
+    var p = Number(ui.fpending || 0);
+    if(p < 0) f.done = Math.max(0, Number(f.done || 0) + (-p));
+    else if(p > 0) f.add = Math.max(0, Number(f.add || 0) + p);
+    state.fasts = f;
+    state.fastStamps = { t: Date.now() };
+    ui.fpending = 0;
+    save(); scheduleSync();
+  }
   function applyPending(){
     var iso = C.toISO(C.today());
     var row = (state.journal[iso] || [0,0,0,0,0,0]).slice(0, 6);
@@ -951,6 +1020,19 @@
         render();
       });
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fstep]'), function(b){
+      b.addEventListener('click', function(){
+        var d = Number(b.dataset.fstep);
+        var fs = fastStats();
+        if(d < 0 && fs.left + ui.fpending <= 0) return;
+        ui.fpending += d;
+        render();
+      });
+    });
+    var fApply = document.getElementById('fApply');
+    if(fApply) fApply.addEventListener('click', function(){ applyFasts(); toast('Сохранено'); render(); });
+    var fDiscard = document.getElementById('fDiscard');
+    if(fDiscard) fDiscard.addEventListener('click', function(){ ui.fpending = 0; render(); });
     var applyBtn = document.getElementById('applyPending');
     if(applyBtn) applyBtn.addEventListener('click', function(){
       applyPending();
@@ -1657,7 +1739,9 @@
       stamps: stamps,
       deleted: state.deleted || {},
       adjust: state.adjust || [0,0,0,0,0,0],
-      adjustStamps: state.adjustStamps || [0,0,0,0,0,0]
+      adjustStamps: state.adjustStamps || [0,0,0,0,0,0],
+      fasts: state.fasts || { done: 0, add: 0 },
+      fastStamps: state.fastStamps || { t: 0 }
     };
   }
 
@@ -2167,6 +2251,8 @@
         state.deleted = {};
         state.adjust = [0,0,0,0,0,0];
         state.adjustStamps = [0,0,0,0,0,0];
+        state.fasts = { done: 0, add: 0 };
+        state.fastStamps = { t: 0 };
         todayDraft();
         ui.tab = 'today'; render();
       }
@@ -2201,6 +2287,8 @@
     state.deleted = {};
     state.adjust = [0,0,0,0,0,0];
     state.adjustStamps = [0,0,0,0,0,0];
+    state.fasts = { done: 0, add: 0 };
+    state.fastStamps = { t: 0 };
   }
 
   var swipeX = 0, swipeY = 0, swipeMoved = false;
