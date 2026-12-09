@@ -42,7 +42,7 @@
   .big{font-size:44px; font-weight:800; letter-spacing:-1px; line-height:1.05; font-variant-numeric:tabular-nums}
   .big small{font-size:15px; font-weight:600; color:var(--muted); letter-spacing:0}
   .muted{color:var(--muted); font-size:14.5px}
-  .bar{height:10px; background:#e8edf5; border-radius:99px; overflow:hidden; margin-top:12px}
+  .bar{height:10px; background:#d9c3a0; border-radius:99px; overflow:hidden; margin-top:12px}
   .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,#a9825a,#6b4f2f); border-radius:99px; transition:width .4s}
   .chips{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
   .chip{background:#efe0c6; color:#33415c; border-radius:99px; padding:6px 11px; font-size:13.5px; font-variant-numeric:tabular-nums}
@@ -57,11 +57,13 @@
   .mini .pic{width:16px; height:16px}
   .mini.off{opacity:.22}
   .micons{display:flex; gap:3px; margin:3px 0 1px}
-  .trange{display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%}
-  .trange .t1, .trange .t2{font-size:15px; color:var(--muted); min-width:62px; font-variant-numeric:tabular-nums}
-  .trange .t2{text-align:right}
-  .trange .nm{font-weight:700; font-size:16px; text-align:center; flex:1}
-  .trange .tnext{font-size:11px; color:var(--muted); font-weight:600}
+  .trow{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%}
+  .tnm{display:flex; align-items:center; gap:9px; font-weight:700; font-size:16px}
+  .tnm .mini{width:22px; height:22px; flex:0 0 22px}
+  .tnm .mini .pic{width:20px; height:20px}
+  .tnmtext{display:flex; flex-direction:column; line-height:1.15}
+  .tnext{font-size:11px; color:var(--muted); font-weight:600}
+  .trng2{font-weight:700; font-size:16px; font-variant-numeric:tabular-nums}
   .jgrid{display:flex; gap:12px; margin-top:5px; align-items:flex-end}
   .jcell{display:flex; flex-direction:column; align-items:center; gap:1px}
   .jcell b{font-size:13px; color:var(--ink); font-variant-numeric:tabular-nums}
@@ -112,14 +114,14 @@
   .day button{border:none; background:#efe0c6; color:var(--accent); border-radius:10px; padding:7px 11px; font-size:14px; cursor:pointer}
   .empty{color:var(--muted); font-size:14.5px; padding:10px 2px}
   .monthnav{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px}
-  .monthnav button{width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:#f7f9fc; color:var(--accent); font-size:18px; cursor:pointer}
+  .monthnav button{width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:#efe0c6; color:#6b4f2f; font-size:18px; cursor:pointer}
   .monthnav .mlabel{font-weight:700; font-size:17px}
   .hrow{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line)}
   .hrow:last-child{border-bottom:none}
   .hrow .hd{width:96px; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
   .hrow .hd b{color:var(--ink); font-size:14px; display:block}
-  .hrow .hwrap{flex:1; height:10px; background:#eef2f8; border-radius:99px; overflow:hidden; position:relative}
-  .hrow .hwrap i{display:block; height:100%; background:linear-gradient(90deg,#66bb6a,#2e7d32); border-radius:99px}
+  .hrow .hwrap{flex:1; height:10px; background:#d9c3a0; border-radius:99px; overflow:hidden; position:relative}
+  .hrow .hwrap i{display:block; height:100%; background:linear-gradient(90deg,#b08d57,#8a6a45); border-radius:99px}
   .hrow .hv{width:46px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums}
   .hrow.zero .hv{color:#b6bfcc; font-weight:600}
   .syncbox{background:#f2e3c9; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; color:var(--muted); margin-top:10px}
@@ -397,7 +399,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '50';
+  var APP_VERSION = '51';
   var KEY = 'kada.v1';
 
   var state = {
@@ -686,10 +688,11 @@
   function saveGeo(lat, lon){
     try{ localStorage.setItem('kada.geo', JSON.stringify({ lat: lat, lon: lon })); }catch(e){}
   }
-  function spansOf(t, tNext){
+  function spansOf(t, tNext, now){
+    var fri = now && now.getDay() === 5;
     return [
       { key:'fajr',    name:'Фаджр',  icon:0, a:t.fajr,    b:t.sunrise },
-      { key:'dhuhr',   name:'Зухр',   icon:1, a:t.dhuhr,   b:t.asr },
+      { key:'dhuhr',   name:(fri ? 'Джума' : 'Зухр'), icon:1, a:t.dhuhr,   b:t.asr },
       { key:'asr',     name:'Аср',    icon:2, a:t.asr,     b:t.maghrib },
       { key:'maghrib', name:'Магриб', icon:3, a:t.maghrib, b:t.isha },
       { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:tNext.fajr }
@@ -706,7 +709,7 @@
       if(h >= mk[i].a && h < mk[i].b) return { type:'forbidden', name:mk[i].name, left:(mk[i].b - h) };
     }
     if(h < t.fajr) return { type:'prayer', name:'Иша', left:(t.fajr - h) };
-    var sp = spansOf(t, tNext);
+    var sp = spansOf(t, tNext, now);
     for(var j = 0; j < sp.length; j++){
       if(h >= sp[j].a && h < sp[j].b) return { type:'prayer', name:sp[j].name, left:(sp[j].b - h) };
     }
@@ -952,9 +955,10 @@
     var now = new Date();
     var mopt = methodOpts();
     var t = sunTimes(now, geo.lat, geo.lon, mopt);
+    var isFri = now.getDay() === 5;
     var pray = [
       { key:'fajr', name:'Фаджр', icon:0 },
-      { key:'dhuhr', name:'Зухр', icon:1 },
+      { key:'dhuhr', name:(isFri ? 'Джума' : 'Зухр'), icon:1 },
       { key:'asr', name:'Аср', icon:2 },
       { key:'maghrib', name:'Магриб', icon:3 },
       { key:'isha', name:'Иша', icon:4 }
@@ -981,14 +985,14 @@
 
     var tmrw = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
     var tNext = sunTimes(tmrw, geo.lat, geo.lon, mopt);
-    var spans = spansOf(t, tNext);
+    var spans = spansOf(t, tNext, now);
     var rows = spans.map(function(sp){
       var on = (sp.key === nextKey);
       return '<div class="day"' + (on ? ' style="background:#f4ecd9;border-radius:10px;padding-left:6px;padding-right:6px"' : '') + '>' +
-        '<div class="trange">' +
-          '<span class="t1">' + hm(sp.a) + '</span>' +
-          '<span class="nm">' + sp.name + (on ? '<div class="tnext">следующий</div>' : '') + '</span>' +
-          '<span class="t2">' + hm(sp.b) + '</span>' +
+        '<div class="trow">' +
+          '<div class="tnm"><span class="mini">' + PRAYER_ICONS[sp.icon] + '</span>' +
+            '<span class="tnmtext">' + sp.name + (on ? '<span class="tnext">следующий</span>' : '') + '</span></div>' +
+          '<div class="trng2">' + hm(sp.a) + ' – ' + hm(sp.b) + '</div>' +
         '</div></div>';
     }).join('');
 
@@ -1022,7 +1026,7 @@
         '<div class="muted">' + countdown + '</div></div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' + rows + sunrise +
-        '<div class="hint">Слева — время намаза, справа — конец отведённого времени.</div>' +
+        '<div class="hint">Слева — намаз, справа — время, в которое его можно читать.</div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
         '<div class="muted" style="font-weight:700;color:var(--ink)">Нежелательное время (макрух)</div>' +
