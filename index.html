@@ -449,7 +449,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '69';
+  var APP_VERSION = '70';
   var KEY = 'kada.v1';
 
   var state = {
@@ -788,15 +788,15 @@
       { key:'asr',     name:'Аср',    icon:2, a:t.asr,     b:t.maghrib - 10 / 60 },
       { key:'maghrib', name:'Магриб', icon:3, a:t.maghrib + 10 / 60, b:t.isha },
       { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:t.fajr + 24 },
-      { key:'witr',    name:'Витр (после Иша) желательно', icon:5, a:lastThirdStart(t, tNext), b:t.fajr + 24 }
+      { key:'witr',    name:'Витр', icon:5, a:lastThirdStart(t, tNext), b:t.fajr + 24 }
     ];
   }
   function currentStatus(now, t, tNext){
     var h = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
     var zen = (t.fixed === 'tj' ? 15 : 20) / 60;
     var mk = [
-      { name:'Восход солнца (шурук)', a:t.sunrise, b:t.sunrise + 20 / 60 },
-      { name:'Солнце в зените (истива)', a:t.dhuhr - zen, b:t.dhuhr },
+      { name:'Восход солнца', a:t.sunrise, b:t.sunrise + 20 / 60 },
+      { name:'Солнце в зените', a:t.dhuhr - zen, b:t.dhuhr },
       { name:'Закат солнца', a:t.maghrib - 10 / 60, b:t.maghrib + 10 / 60 }
     ];
     for(var i = 0; i < mk.length; i++){
@@ -1114,9 +1114,9 @@
     var H = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
     var zen = (t.fixed === 'tj' ? 15 : 20) / 60;
     var mk = [
-      { kind:'makruh', name:'Восход солнца (шурук)', iconSvg: redIcon(PRAYER_ICONS[0]), a:t.sunrise, b:t.sunrise + 20 / 60 },
+      { kind:'makruh', name:'Восход солнца', iconSvg: redIcon(PRAYER_ICONS[0]), a:t.sunrise, b:t.sunrise + 20 / 60 },
       { kind:'allowed', name:'Разрешенное время', iconSvg: MK_ICONS.allowed, a:t.sunrise + 20 / 60, b:t.dhuhr - zen },
-      { kind:'makruh', name:'Солнце в зените (истива)', iconSvg: redIcon(MK_ICONS.zenith), a:t.dhuhr - zen, b:t.dhuhr },
+      { kind:'makruh', name:'Солнце в зените', iconSvg: redIcon(MK_ICONS.zenith), a:t.dhuhr - zen, b:t.dhuhr },
       { kind:'makruh', name:'Закат солнца', iconSvg: redIcon(PRAYER_ICONS[3]), a:t.maghrib - 10 / 60, b:t.maghrib + 10 / 60 }
     ];
     var entries = spans.map(function(sp){
