@@ -1,5 +1,5 @@
 /* Service worker: cache the app shell so it works offline. */
-const CACHE = 'kada-v42';
+const CACHE = 'kada-v43';
 const ASSETS = [
   './',
   './index.html',

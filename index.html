@@ -382,7 +382,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '42';
+  var APP_VERSION = '43';
   var KEY = 'kada.v1';
 
   var state = {
@@ -751,12 +751,12 @@
       return '<tr><td><span class="tiny">' + PRAYER_ICONS[i] + '</span>' + C.PRAYERS[i] + '</td><td>' + nf(p.done) + '</td><td>' + nf(p.left) + '</td><td>' + pc + '%</td></tr>';
     }).join('');
     return '' +
-    pageHeader('Статистика', 'Остаток и прогресс') +
+    pageHeader('Статистика', '') +
     '<div class="wrap">' +
       '<div class="card">' +
         '<div class="muted">Осталось восполнить</div>' +
-        '<div class="row" style="align-items:flex-end"><div class="big">' + nf(c.remaining) + ' <small>из ' + nf(totalAll) + '</small></div>' +
-        '<div style="font-weight:700;font-size:15px;color:var(--muted);padding-bottom:8px">' + pct.toFixed(2).replace('.', ',') + ' %</div></div>' +
+        '<div class="row" style="align-items:flex-end"><div class="big">' + nf(c.remaining) + ' <small>из ' + nf(totalAll) + ' када</small></div>' +
+        '<div style="font-weight:700;font-size:15px;line-height:1;color:var(--muted);padding-bottom:3px">' + pct.toFixed(2).replace('.', ',') + ' %</div></div>' +
         '<div class="bar"><i style="width:' + pct.toFixed(2) + '%"></i></div>' +
         '<div class="muted" style="margin-top:8px">Восполнено: ' + nf(c.totalDone) + ' (' + paidAgo(c.totalDone, c.perDay || 6) + ')</div>' +
       '</div>' +
@@ -768,12 +768,12 @@
           (st.deviation > 0 ? '+' : '') + nf(st.deviation) + '</div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
-        '<div class="row"><div class="muted">Прогноз по плану</div>' +
+        '<div class="muted">Темп плана: ' + nf(state.settings.pace) + ' в день</div>' +
+        '<div class="row" style="margin-top:10px"><div class="muted">Прогноз по плану</div>' +
         '<div style="font-weight:800;font-size:18px">' + (planDate ? C.fmt(planDate) : '—') + '</div></div>' +
         '<div class="row" style="margin-top:10px"><div class="muted">Прогноз по текущему темпу</div>' +
-        '<div style="font-weight:800;font-size:18px">' + (st.forecast ? C.fmt(st.forecast) : '—') + '</div></div>' +
-        '<div class="muted" style="margin-top:8px">Осталось дней: ' + nf(c.remaining / (c.perDay || 6)) +
-        ' · темп плана: ' + nf(state.settings.pace) + ' в день</div>' +
+        '<div style="font-weight:800;font-size:18px;color:' + (!st.forecast || !planDate ? 'var(--ink)' : (st.forecast <= planDate ? 'var(--green)' : 'var(--red)')) + '">' +
+        (st.forecast ? C.fmt(st.forecast) : '—') + '</div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
         '<table class="ptable"><thead><tr><th>Намаз</th><th>Восполнил</th><th>Осталось</th><th>%</th></tr></thead>' +
