@@ -1,5 +1,5 @@
 /* Service worker: cache the app shell so it works offline. */
-const CACHE = 'kada-v63';
+const CACHE = 'kada-v64';
 const ASSETS = [
   './',
   './index.html',
@@ -12,9 +12,13 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE).then(function(cache){
+      return Promise.all(ASSETS.map(function(url){
+        return fetch(url, { cache: 'reload' }).then(function(resp){
+          if(resp && resp.ok) return cache.put(url, resp);
+        }).catch(function(){});
+      }));
+    }).then(function(){ return self.skipWaiting(); })
   );
 });
 

@@ -406,7 +406,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '63';
+  var APP_VERSION = '64';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1841,6 +1841,9 @@
       '<div class="hint">Работает офлайн. Установите на домашний экран, чтобы открывать как обычное приложение.</div>' +
       '<div class="hint">Версия приложения: <b>' + APP_VERSION + '</b></div>' +
       '<div style="height:10px"></div>' +
+      '<button class="btn ghost" id="updApp">Обновить приложение</button>' +
+      '<div class="hint">Сбросит кэш и загрузит свежую версию с сервера.</div>' +
+      '<div style="height:10px"></div>' +
       '<button class="btn ghost" id="installBtn" style="display:none">Установить на устройство</button>' +
     '</div>' +
     syncCardHTML() +
@@ -1918,6 +1921,22 @@
       if(confirm('Отключить синхронизацию? Данные на устройстве останутся.')) disconnectSync();
     });
     if(syncReady()) refreshCloudInfo();
+
+    var up = document.getElementById('updApp');
+    if(up) up.addEventListener('click', async function(){
+      up.disabled = true; up.textContent = 'Обновляю…';
+      try{
+        if('serviceWorker' in navigator){
+          var regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(function(r){ return r.unregister(); }));
+        }
+        if(window.caches){
+          var keys = await caches.keys();
+          await Promise.all(keys.map(function(k){ return caches.delete(k); }));
+        }
+      }catch(e){}
+      location.reload();
+    });
 
     var ib = document.getElementById('installBtn');
     if(ib){
