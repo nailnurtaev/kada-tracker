@@ -399,7 +399,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '58';
+  var APP_VERSION = '59';
   var KEY = 'kada.v1';
 
   var state = {
@@ -692,6 +692,7 @@
   function saveGeo(lat, lon){
     try{ localStorage.setItem('kada.geo', JSON.stringify({ lat: lat, lon: lon })); }catch(e){}
   }
+  function redIcon(svg){ return svg.split(G).join('#b3261e'); }
   function applyLocalOverrides(t, now, geo){
     if(!geo) return t;
     var lat = geo.lat, lon = geo.lon;
@@ -1019,10 +1020,10 @@
     var H = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
     var zen = (t.fixed === 'tj' ? 15 : 20) / 60;
     var mk = [
-      { kind:'makruh', name:'Восход солнца (шурук)', iconSvg: PRAYER_ICONS[0], a:t.sunrise, b:t.sunrise + 20 / 60 },
+      { kind:'makruh', name:'Восход солнца (шурук)', iconSvg: redIcon(PRAYER_ICONS[0]), a:t.sunrise, b:t.sunrise + 20 / 60 },
       { kind:'allowed', name:'Разрешенное время', iconSvg: MK_ICONS.allowed, a:t.sunrise + 20 / 60, b:t.dhuhr - zen },
-      { kind:'makruh', name:'Солнце в зените (истива)', iconSvg: MK_ICONS.zenith, a:t.dhuhr - zen, b:t.dhuhr },
-      { kind:'makruh', name:'Закат солнца', iconSvg: PRAYER_ICONS[3], a:t.maghrib - 10 / 60, b:t.maghrib + 10 / 60 }
+      { kind:'makruh', name:'Солнце в зените (истива)', iconSvg: redIcon(MK_ICONS.zenith), a:t.dhuhr - zen, b:t.dhuhr },
+      { kind:'makruh', name:'Закат солнца', iconSvg: redIcon(PRAYER_ICONS[3]), a:t.maghrib - 10 / 60, b:t.maghrib + 10 / 60 }
     ];
     var entries = spans.map(function(sp){
       return { kind:'prayer', key:sp.key, name:sp.name, icon:sp.icon, a:sp.a, b:sp.b };
@@ -1048,8 +1049,8 @@
       var sub = (cur ? 'сейчас' : '');
       return '<div class="day"' + style + '><div class="trow">' +
         '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
-        '<span class="tnmtext" style="color:var(--red)">' + e.name + (sub ? '<span class="tnext" style="color:var(--red)">' + sub + '</span>' : '') + '</span></div>' +
-        '<div class="trng2" style="color:var(--red)">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
+        '<span class="tnmtext">' + e.name + (sub ? '<span class="tnext">' + sub + '</span>' : '') + '</span></div>' +
+        '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
     }).join('');
 
     var sunrise = '';
