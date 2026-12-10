@@ -63,9 +63,9 @@
   .tnm{display:flex; align-items:center; gap:9px; font-weight:700; font-size:16px}
   .tnm .mini{width:22px; height:22px; flex:0 0 22px}
   .tnm .mini .pic{width:20px; height:20px}
-  .tnmtext{display:flex; flex-direction:column; line-height:1.15}
-  .tnext{font-size:11px; color:var(--muted); font-weight:600}
-  .trng2{font-weight:700; font-size:16px; font-variant-numeric:tabular-nums}
+  .tnmtext{display:block; line-height:1.15; white-space:nowrap}
+  .tnext{display:block; font-size:11px; color:var(--muted); font-weight:600}
+  .trng2{font-weight:700; font-size:16px; font-variant-numeric:tabular-nums; white-space:nowrap}
   .jgrid{display:flex; gap:12px; margin-top:5px; align-items:flex-end}
   .jcell{display:flex; flex-direction:column; align-items:center; gap:1px}
   .jcell b{font-size:13px; color:var(--ink); font-variant-numeric:tabular-nums}
@@ -457,7 +457,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '73';
+  var APP_VERSION = '74';
   var KEY = 'kada.v1';
 
   var state = {
@@ -836,7 +836,7 @@
       { key:'asr',     name:'Аср',    icon:2, a:t.asr,     b:t.maghrib - 10 / 60 },
       { key:'maghrib', name:'Магриб', icon:3, a:t.maghrib + 10 / 60, b:t.isha },
       { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:t.fajr + 24 },
-      { key:'witr',    name:'Тахаджуд / Витр', icon:5, a:lastThirdStart(t, tNext), b:t.fajr + 24 }
+      { key:'witr',    name:'<span style="color:var(--gold)">Тахаджуд</span> / <span style="color:var(--green)">Витр</span>', icon:5, a:lastThirdStart(t, tNext), b:t.fajr + 24 }
     ];
   }
   function currentStatus(now, t, tNext){
@@ -1221,7 +1221,7 @@
         ((stNow.key && e.key === stNow.key) || (!stNow.key && e.name === stNow.name)));
       var cls = cur ? (e.kind === 'makruh' ? ' curbad' : ' cur') : '';
       var nameColor = (e.kind === 'makruh') ? 'var(--red)'
-        : ((e.kind === 'special' || e.key === 'witr') ? 'var(--gold)' : 'var(--green)');
+        : (e.kind === 'special' ? 'var(--gold)' : 'var(--green)');
       if(e.kind === 'prayer'){
         return '<div class="day' + cls + '"><div class="trow">' +
           '<div class="tnm"><span class="mini">' + PRAYER_ICONS[e.icon] + '</span>' +
@@ -1262,7 +1262,8 @@
         '<div style="text-align:right;padding-bottom:2px"><div style="font-size:17px;font-weight:700">' + countdown + '</div></div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' + rows + sunrise +
-        '<div class="hint">Красным — промежуток, когда намаз не читается: восход +20 мин, зенит перед Зухром, закат 10 мин до и 10 мин после.</div>' +
+        '<div class="hint">Красным — нежелательный период.</div>' +
+        '<div class="hint">Тахаджуд / Витр — указан наилучший период, но можно читать сразу после Иша.</div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
         '<div class="muted" style="font-weight:700;color:var(--ink)">Нежелательное время для добровольных (нафль, сунна) намазов</div>' +
