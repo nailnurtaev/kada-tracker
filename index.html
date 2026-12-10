@@ -15,7 +15,7 @@
   :root{
     --bg:#e8d5b7; --card:#f8eedb; --ink:#33271a; --muted:#8b7355;
     --line:#e2cfb2; --accent:#1b5e20; --accent-2:#2e7d32;
-    --green:#2e7d32; --green-soft:#e6f2e7; --gold:#b08d57; --red:#b3261e;
+    --green:#2e7d32; --green-soft:#e6f2e7; --gold:#a97b1f; --red:#b3261e;
     --radius:18px; --shadow:0 6px 20px rgba(11,61,31,.10);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
@@ -153,6 +153,7 @@
   html[data-theme="dark"] .monthnav button{background:#3a3226; border-color:#4a4030; color:#cdb98f}
   html[data-theme="dark"] .preview{background:#3a3226; color:#d6c6a9}
   html[data-theme="dark"] .day.cur{background:#4a4030}
+  html[data-theme="dark"]{ --gold:#d9b25f }
   html[data-theme="dark"] .day.curbad{background:#4a2f2b}
   html[data-theme="dark"] .day[style] .tnm,
   html[data-theme="dark"] .day[style] .trng2{color:var(--ink) !important}
@@ -456,7 +457,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '72';
+  var APP_VERSION = '73';
   var KEY = 'kada.v1';
 
   var state = {
@@ -796,7 +797,7 @@
     var A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
     return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
   }
-  function hijriMonth(y, m, d){
+  function hijriYM(y, m, d){
     var jd = gregorianToJD(y, m, d);
     var l = jd - 1948440 + 10632;
     var n = Math.floor((l - 1) / 10631);
@@ -804,24 +805,28 @@
     var j = (Math.floor((10985 - l) / 5316)) * (Math.floor((50 * l) / 17719)) + (Math.floor(l / 5670)) * (Math.floor((43 * l) / 15238));
     l = l - (Math.floor((30 - j) / 15)) * (Math.floor((17719 * j) / 50)) - (Math.floor(j / 16)) * (Math.floor((15238 * j) / 43)) + 29;
     var hm = Math.floor((24 * l) / 709);
-    return hm;
+    var hd = l - Math.floor((709 * hm) / 24);
+    var hy = 30 * n + j - 30;
+    return [hy, hm, hd];
   }
-  function fastBase(s){
+  function fastInfo(s){
     var b = C.bulughDate(s), st = C.parseISO(s.start);
-    if(!b || !st || st <= b) return 0;
-    var cnt = 0, d = b;
+    if(!b || !st || st <= b) return { days: 0, months: 0 };
+    var cnt = 0, months = {}, d = b;
     while(d < st){
-      if(hijriMonth(d.getFullYear(), d.getMonth() + 1, d.getDate()) === 9) cnt++;
+      var ym = hijriYM(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      if(ym[1] === 9){ cnt++; months[ym[0]] = 1; }
       d = C.addDays(d, 1);
     }
-    return cnt;
+    return { days: cnt, months: Object.keys(months).length };
   }
+  function fastBase(s){ return fastInfo(s).days; }
   function fastStats(){
-    var base = fastBase(state.settings);
+    var info = fastInfo(state.settings);
     var f = state.fasts || { done: 0, add: 0 };
-    var total = base + Number(f.add || 0);
+    var total = info.days + Number(f.add || 0);
     var done = Number(f.done || 0);
-    return { base: base, total: total, done: done, left: Math.max(0, total - done) };
+    return { base: info.days, months: info.months, total: total, done: done, left: Math.max(0, total - done) };
   }
   function spansOf(t, tNext, now){
     var fri = now && now.getDay() === 5;
@@ -831,7 +836,7 @@
       { key:'asr',     name:'Аср',    icon:2, a:t.asr,     b:t.maghrib - 10 / 60 },
       { key:'maghrib', name:'Магриб', icon:3, a:t.maghrib + 10 / 60, b:t.isha },
       { key:'isha',    name:'Иша',    icon:4, a:t.isha,    b:t.fajr + 24 },
-      { key:'witr',    name:'Витр', icon:5, a:lastThirdStart(t, tNext), b:t.fajr + 24 }
+      { key:'witr',    name:'Тахаджуд / Витр', icon:5, a:lastThirdStart(t, tNext), b:t.fajr + 24 }
     ];
   }
   function currentStatus(now, t, tNext){
@@ -845,8 +850,8 @@
     for(var i = 0; i < mk.length; i++){
       if(h >= mk[i].a && h < mk[i].b) return { type:'forbidden', name:mk[i].name, left:(mk[i].b - h) };
     }
-    var allowA = t.sunrise + 20 / 60, allowB = t.dhuhr - zen;
-    if(h >= allowA && h < allowB) return { type:'allowed', name:'Разрешенное время', left:(allowB - h) };
+    var ishA = t.sunrise + 20 / 60, ishB = t.dhuhr - zen - 15 / 60;
+    if(h >= ishA && h < ishB) return { type:'special', name:'Ишрак / Духа', left:(ishB - h) };
     if(h < t.fajr || h >= t.isha){
       var endH = t.fajr + 24;
       var hh = (h < t.fajr) ? (h + 24) : h;
@@ -878,7 +883,7 @@
 
     var hasPending = ui.pending.some(function(v){ return v !== 0; });
 
-    var headTitle = 'Када намаз', headHint = '', headColor = '';
+    var headTitle = 'Када намаз', headHint = '', headColor = '', headSize = '17px';
     var geo = loadGeo();
     if(geo){
       var nowT = new Date();
@@ -894,9 +899,10 @@
           headTitle = stt.name + ' — ' + cds;
           headHint = '';
           headColor = 'var(--red)';
-        }else if(stt.type === 'allowed'){
-          headTitle = 'Разрешенное время — ' + cds;
+        }else if(stt.type === 'special'){
+          headTitle = 'Ишрак / Духа — ' + cds;
           headHint = '';
+          headSize = '15px';
         }else{
           headTitle = 'До конца ' + stt.name + ' — осталось ' + cds;
           headHint = '';
@@ -907,7 +913,7 @@
     }
     if(hasPending) headHint = 'Есть несохранённые изменения';
     return '' +
-    pageHeader(headTitle, headHint, headColor, '17px') +
+    pageHeader(headTitle, headHint, headColor, headSize) +
     '<div class="wrap">' +
       '<div class="card">' +
         '<div style="margin-top:2px">' + prayersHTML + '</div>' +
@@ -926,13 +932,14 @@
     var disp = Math.max(0, fs.left + ui.fpending);
     var hasFP = ui.fpending !== 0;
     return '<div class="card" style="margin-top:14px">' +
-      '<div class="row"><div class="name" style="font-weight:700">Када-пост</div>' +
+      '<div class="muted">Количество пропущенных дней поста в месяц Рамадан</div>' +
+      '<div class="row" style="margin-top:6px"><div class="name" style="font-weight:700">Када (дней)</div>' +
       '<div class="stepper">' +
         '<button data-fstep="-1">−</button>' +
         '<div class="val" id="fval">' + nf(disp) + '</div>' +
         '<button data-fstep="1">+</button>' +
       '</div></div>' +
-      '<div class="muted" style="margin-top:6px">Осталось дней: ' + nf(disp) + ' из ' + nf(fs.total) + ' · восполнено: ' + nf(fs.done) + '</div>' +
+      '<div class="muted" style="margin-top:6px">' + nf(fs.total) + ' (' + nf(fs.months) + ' Рамаданов) · восполнено: ' + nf(fs.done) + '</div>' +
       (hasFP ? '<div class="acts">' +
         '<button class="okbtn" id="fApply" title="Сохранить">✓</button>' +
         '<button class="xbtn" id="fDiscard" title="Отменить">✗</button>' +
@@ -1200,7 +1207,7 @@
     var zen = (t.fixed === 'tj' ? 15 : 20) / 60;
     var mk = [
       { kind:'makruh', name:'Восход солнца', iconSvg: redIcon(PRAYER_ICONS[0]), a:t.sunrise, b:t.sunrise + 20 / 60 },
-      { kind:'allowed', name:'Разрешенное время', iconSvg: MK_ICONS.allowed, a:t.sunrise + 20 / 60, b:t.dhuhr - zen },
+      { kind:'special', name:'Ишрак / Духа', iconSvg: MK_ICONS.allowed, a:t.sunrise + 20 / 60, b:t.dhuhr - zen - 15 / 60 },
       { kind:'makruh', name:'Солнце в зените', iconSvg: redIcon(MK_ICONS.zenith), a:t.dhuhr - zen, b:t.dhuhr },
       { kind:'makruh', name:'Закат солнца', iconSvg: redIcon(PRAYER_ICONS[3]), a:t.maghrib - 10 / 60, b:t.maghrib + 10 / 60 }
     ];
@@ -1213,22 +1220,24 @@
       var cur = !!(stNow && stNow.type === e.kind &&
         ((stNow.key && e.key === stNow.key) || (!stNow.key && e.name === stNow.name)));
       var cls = cur ? (e.kind === 'makruh' ? ' curbad' : ' cur') : '';
+      var nameColor = (e.kind === 'makruh') ? 'var(--red)'
+        : ((e.kind === 'special' || e.key === 'witr') ? 'var(--gold)' : 'var(--green)');
       if(e.kind === 'prayer'){
         return '<div class="day' + cls + '"><div class="trow">' +
           '<div class="tnm"><span class="mini">' + PRAYER_ICONS[e.icon] + '</span>' +
-            '<span class="tnmtext">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
-          '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
+            '<span class="tnmtext" style="color:' + nameColor + '">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
+          '<div class="trng2" style="color:' + nameColor + '">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
       }
-      if(e.kind === 'allowed'){
+      if(e.kind === 'special'){
         return '<div class="day' + cls + '"><div class="trow">' +
           '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
-          '<span class="tnmtext">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
-          '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
+          '<span class="tnmtext" style="color:' + nameColor + '">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
+          '<div class="trng2" style="color:' + nameColor + '">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
       }
       var sub = (cur ? 'сейчас' : '');
       return '<div class="day' + cls + '"><div class="trow">' +
         '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
-        '<span class="tnmtext">' + e.name + (sub ? '<span class="tnext">' + sub + '</span>' : '') + '</span></div>' +
+        '<span class="tnmtext" style="color:var(--red)">' + e.name + (sub ? '<span class="tnext" style="color:var(--red)">' + sub + '</span>' : '') + '</span></div>' +
         '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
     }).join('');
 
