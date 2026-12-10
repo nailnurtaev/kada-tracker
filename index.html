@@ -57,6 +57,8 @@
   .mini .pic{width:16px; height:16px}
   .mini.off{opacity:.22}
   .micons{display:flex; gap:3px; margin:3px 0 1px}
+  .day.cur{background:#e2c69c; border-radius:10px; padding-left:6px; padding-right:6px}
+  .day.curbad{background:#f7dcda; border-radius:10px; padding-left:6px; padding-right:6px}
   .trow{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%}
   .tnm{display:flex; align-items:center; gap:9px; font-weight:700; font-size:16px}
   .tnm .mini{width:22px; height:22px; flex:0 0 22px}
@@ -150,7 +152,8 @@
   html[data-theme="dark"] .seg button.on{background:#4a4030; color:#e6d7bb; box-shadow:none}
   html[data-theme="dark"] .monthnav button{background:#3a3226; border-color:#4a4030; color:#cdb98f}
   html[data-theme="dark"] .preview{background:#3a3226; color:#d6c6a9}
-  html[data-theme="dark"] .day[style]{background:#4a4030 !important}
+  html[data-theme="dark"] .day.cur{background:#4a4030}
+  html[data-theme="dark"] .day.curbad{background:#4a2f2b}
   html[data-theme="dark"] .day[style] .tnm,
   html[data-theme="dark"] .day[style] .trng2{color:var(--ink) !important}
   html[data-theme="dark"] .toast{background:#3a3226}
@@ -453,7 +456,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '71';
+  var APP_VERSION = '72';
   var KEY = 'kada.v1';
 
   var state = {
@@ -888,7 +891,7 @@
         var dm = Math.max(0, Math.round(stt.left * 60));
         var cds = dm >= 60 ? (Math.floor(dm / 60) + ' ч ' + (dm % 60) + ' мин') : (dm + ' мин');
         if(stt.type === 'forbidden'){
-          headTitle = stt.name + ': нежелательное время — ' + cds;
+          headTitle = stt.name + ' — ' + cds;
           headHint = '';
           headColor = 'var(--red)';
         }else if(stt.type === 'allowed'){
@@ -1209,21 +1212,21 @@
     var rows = entries.map(function(e){
       var cur = !!(stNow && stNow.type === e.kind &&
         ((stNow.key && e.key === stNow.key) || (!stNow.key && e.name === stNow.name)));
-      var style = cur ? ' style="background:#e2c69c;border-radius:10px;padding-left:6px;padding-right:6px"' : '';
+      var cls = cur ? (e.kind === 'makruh' ? ' curbad' : ' cur') : '';
       if(e.kind === 'prayer'){
-        return '<div class="day"' + style + '><div class="trow">' +
+        return '<div class="day' + cls + '"><div class="trow">' +
           '<div class="tnm"><span class="mini">' + PRAYER_ICONS[e.icon] + '</span>' +
             '<span class="tnmtext">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
           '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
       }
       if(e.kind === 'allowed'){
-        return '<div class="day"' + style + '><div class="trow">' +
+        return '<div class="day' + cls + '"><div class="trow">' +
           '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
           '<span class="tnmtext">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
           '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
       }
       var sub = (cur ? 'сейчас' : '');
-      return '<div class="day"' + style + '><div class="trow">' +
+      return '<div class="day' + cls + '"><div class="trow">' +
         '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
         '<span class="tnmtext">' + e.name + (sub ? '<span class="tnext">' + sub + '</span>' : '') + '</span></div>' +
         '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
