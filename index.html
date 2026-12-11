@@ -222,7 +222,7 @@
 
 <style id="dunes-theme">
   :root{
-    --bg:#F6F1E7; --card:#ECE3D2; --ink:#231F1D; --muted:#6E655F;
+    --bg:#ECE3D2; --card:#F6F1E7; --ink:#231F1D; --muted:#6E655F;
     --line:#D8CCB8; --accent:#2E7D7B; --accent-2:#3E8F8C;
     --green:#2E7D7B; --green-soft:#E2EFEC; --gold:#C49A45; --red:#B86B4B;
     --shadow:0 6px 18px rgba(35,31,29,.08); --radius:16px;
@@ -234,11 +234,11 @@
   }
   header{background:linear-gradient(135deg,#17423F 0%,#1F5F5C 55%,#2E7D7B 100%)}
   .bismillah{color:#E7D3A2}
-  nav{background:#F1E8D8; border-top:1px solid var(--line); box-shadow:0 -6px 18px rgba(35,31,29,.06)}
+  nav{background:#F6F1E7; border-top:1px solid var(--line); box-shadow:0 -6px 18px rgba(35,31,29,.06)}
   nav button{color:#6E655F}
   nav button.on{color:#2E7D7B}
   nav button.on .ic{filter:none}
-  .stepper button{background:#F3EAD8; border-color:#D8CCB8; color:#2E7D7B}
+  .stepper button{background:#EFE4D1; border-color:#D8CCB8; color:#2E7D7B}
   .stepper button[data-d="-1"], .stepper button[data-md="-1"]{
     background:#E7F0ED; border-color:#C6DAD5; color:#2E7D7B;
   }
@@ -247,9 +247,9 @@
   }
   .stepper button:active{background:#DDD0B8}
   input[type=date], input[type=time], input[type=number], input[type=password], input[type=text], select,
-  textarea{background:#FBF5E8; color:var(--ink)}
+  textarea{background:#FBF7EE; color:var(--ink)}
   input:focus, select:focus{outline:2px solid #9CC9C4; border-color:#7FB5AF}
-  .monthnav button{background:#F3EAD8; color:#2E7D7B; border-color:var(--line)}
+  .monthnav button{background:#EFE4D1; color:#2E7D7B; border-color:var(--line)}
   .day.cur{background:#E7DCC6}
   .day.curbad{background:#F6E0D9}
   .bar i{background:linear-gradient(90deg,#2E7D7B,#3E8F8C)}
@@ -259,37 +259,37 @@
   .chip.on{background:#2E7D7B; color:#FBF6EA}
   a{color:#2E7D7B}
   .seg{background:#E3D8C4}
-  .seg button.on{background:#FBF5E8; color:#231F1D}
+  .seg button.on{background:#FBF7EE; color:#231F1D}
 </style>
 <style id="dunes-cleanup">
   header{color:#FBF6EA}
   .bismillah{color:#E3C479}
   .bar, .hrow .hwrap{background:#D8CCB8}
   .chip{background:#E3D8C4; color:#2E7D7B}
-  .prayer-ic{background:#F3EAD8; border-color:#D8CCB8}
+  .prayer-ic{background:#EFE4D1; border-color:#D8CCB8}
   .day.cur{background:#E7DCC6}
   .day.curbad{background:#F6E0D9}
   .okbtn{background:#2E7D7B; color:#FBF6EA}
   .xbtn{background:#B86B4B; color:#FBF6EA}
-  .stepper button{background:#F3EAD8; border-color:#D8CCB8; color:#2E7D7B}
+  .stepper button{background:#EFE4D1; border-color:#D8CCB8; color:#2E7D7B}
   .stepper button:active{background:#E2D5BE}
   .stepper button[data-d="-1"], .stepper button[data-md="-1"]{background:#E7F0ED; border-color:#C6DAD5; color:#2E7D7B}
   .stepper button[data-d="1"], .stepper button[data-md="1"]{background:#2E7D7B; border-color:#2E7D7B; color:#FBF6EA}
   .btn.ghost{background:#E7DCC6; color:#2E7D7B}
   .btn.danger{background:#F6E0D9; color:#A5523A}
-  .stat{background:#F3EAD8}
-  .day button{background:#F3EAD8; color:#2E7D7B; border-color:#D8CCB8}
-  .monthnav button{background:#F3EAD8; color:#2E7D7B; border-color:#D8CCB8}
-  .syncbox{background:#F3EAD8; border-color:#D8CCB8}
+  .stat{background:#F6F1E7}
+  .day button{background:#EFE4D1; color:#2E7D7B; border-color:#D8CCB8}
+  .monthnav button{background:#EFE4D1; color:#2E7D7B; border-color:#D8CCB8}
+  .syncbox{background:#F6F1E7; border-color:#D8CCB8}
   .syncbox code{background:#E7DCC6; color:#2A2118}
   .cring{fill:#FAF6EE; stroke:#D8CCB8}
   .clab{fill:#6E655F}
   .clab.main{fill:#2A2118}
   .seg{background:#E3D8C4}
   .seg button{color:#6E655F}
-  .seg button.on{background:#FBF5E8; color:#2A2118}
-  .preview{background:#F3EAD8; color:#6E655F}
-  .sheet{background:#FBF5E8}
+  .seg button.on{background:#FBF7EE; color:#2A2118}
+  .preview{background:#EFE4D1; color:#6E655F}
+  .sheet{background:#FBF7EE}
   .toast{background:#1F5F67; color:#FBF6EA}
   .hrow.zero .hv{color:#B7AC98}
   input:focus, select:focus{outline:2px solid #9CC9C4; border-color:#7FB5AF}
@@ -318,6 +318,17 @@
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:16px; margin-top:-6px; border-radius:50%; background:#2E7D7B; border:none}
   input[type=range]::-moz-range-track{height:4px; border-radius:99px; background:#CFE0DB}
   input[type=range]::-moz-range-thumb{width:16px; height:16px; border:none; border-radius:50%; background:#2E7D7B}
+</style>
+
+<style id="layout-cards">
+  .plist-card{background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important}
+  .pcard{background:var(--card); border:1px solid var(--line); border-radius:16px;
+         padding:8px 12px; margin:0 0 8px; box-shadow:0 1px 2px rgba(35,31,29,.05)}
+  .pcard .prayer{padding:0; border-bottom:none}
+  .pcard.day{padding:8px 12px; border-bottom:none}
+  .pcard.day.cur{background:#EFE2CC}
+  .pcard.day.curbad{background:#F3DDD3}
+  .plist-card .acts{margin-top:2px}
 </style>
 </head>
 <body>
@@ -557,7 +568,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '78';
+  var APP_VERSION = '80';
   var KEY = 'kada.v1';
 
   var state = {
@@ -975,10 +986,10 @@
     var prayersHTML = C.PRAYERS.map(function(name, i){
       var left = Math.max(0, c.perPrayer[i].left + ui.pending[i]);
       var badge = ui.pending[i] ? ' <span class="delta">(' + (ui.pending[i] > 0 ? '+' : '') + ui.pending[i] + ')</span>' : '';
-      return '<div class="prayer"><div><div class="name"><span class="prayer-ic">' + PRAYER_ICONS[i] + '</span>' + name + badge + '</div></div>' +
+      return '<div class="pcard"><div class="prayer"><div><div class="name"><span class="prayer-ic">' + PRAYER_ICONS[i] + '</span>' + name + badge + '</div></div>' +
         '<div class="stepper"><button data-step="' + i + '" data-d="-1">−</button>' +
         '<div class="val" id="val' + i + '">' + left + '</div>' +
-        '<button data-step="' + i + '" data-d="1">+</button></div></div>';
+        '<button data-step="' + i + '" data-d="1">+</button></div></div></div>';
     }).join('');
 
     var hasPending = ui.pending.some(function(v){ return v !== 0; });
@@ -1015,14 +1026,13 @@
     return '' +
     pageHeader(headTitle, headHint, headColor, headSize) +
     '<div class="wrap">' +
-      '<div class="card">' +
+      '<div class="card plist-card">' +
         '<div style="margin-top:2px">' + prayersHTML + '</div>' +
         (hasPending ? '<div class="acts">' +
           '<button class="okbtn" id="applyPending" title="Сохранить">✓</button>' +
           '<button class="xbtn" id="discardPending" title="Отменить">✗</button>' +
         '</div>' : '') +
       '</div>' +
-      fastCardHTML() +
       '<div style="height:10px"></div>' +
     '</div>';
   }
@@ -1323,19 +1333,19 @@
       var nameColor = (e.kind === 'makruh') ? 'var(--red)'
         : (e.kind === 'special' ? 'var(--gold)' : 'var(--green)');
       if(e.kind === 'prayer'){
-        return '<div class="day' + cls + '"><div class="trow">' +
+        return '<div class="day pcard' + cls + '"><div class="trow">' +
           '<div class="tnm"><span class="mini">' + PRAYER_ICONS[e.icon] + '</span>' +
             '<span class="tnmtext" style="color:' + nameColor + '">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
           '<div class="trng2" style="color:' + nameColor + '">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
       }
       if(e.kind === 'special'){
-        return '<div class="day' + cls + '"><div class="trow">' +
+        return '<div class="day pcard' + cls + '"><div class="trow">' +
           '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
           '<span class="tnmtext" style="color:' + nameColor + '">' + e.name + (cur ? '<span class="tnext">сейчас</span>' : '') + '</span></div>' +
           '<div class="trng2" style="color:' + nameColor + '">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
       }
       var sub = (cur ? 'сейчас' : '');
-      return '<div class="day' + cls + '"><div class="trow">' +
+      return '<div class="day pcard' + cls + '"><div class="trow">' +
         '<div class="tnm"><span class="mini">' + e.iconSvg + '</span>' +
         '<span class="tnmtext" style="color:var(--red)">' + e.name + (sub ? '<span class="tnext" style="color:var(--red)">' + sub + '</span>' : '') + '</span></div>' +
         '<div class="trng2">' + hm(e.a) + ' – ' + hm(e.b) + '</div></div></div>';
@@ -1361,8 +1371,8 @@
         '<div style="font-size:20px;font-weight:800;margin-top:2px">«' + nextName + '»</div></div>' +
         '<div style="text-align:right;padding-bottom:2px"><div style="font-size:17px;font-weight:700">' + countdown + '</div></div></div>' +
       '</div>' +
-      '<div class="card" style="margin-top:14px">' + rows + sunrise +
-        '<div class="hint">Красным — нежелательный период.</div>' +
+      '<div class="card plist-card" style="margin-top:14px">' + rows + sunrise +
+        
         '<div class="hint">Тахаджуд / Витр — указан наилучший период, но можно читать сразу после Иша.</div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
@@ -1677,7 +1687,7 @@
   function modalHTML(){
     var m = ui.modal;
     var rows = C.PRAYERS.map(function(name, i){
-      return '<div class="prayer"><div class="name"><span class="prayer-ic">' + PRAYER_ICONS[i] + '</span>' + name + '</div>' +
+      return '<div class="pcard"><div class="prayer"><div class="name"><span class="prayer-ic">' + PRAYER_ICONS[i] + '</span>' + name + '</div>' +
         '<div class="stepper">' +
         '<button data-mstep="' + i + '" data-md="-1">−</button>' +
         '<div class="val" id="mval' + i + '">' + (m.vals[i] || 0) + '</div>' +
