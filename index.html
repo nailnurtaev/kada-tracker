@@ -35,6 +35,8 @@
   header h1{margin:0; font-size:19px; font-weight:700; letter-spacing:.2px}
   header .sub{opacity:.75; font-size:14px; margin-top:4px}
   .bismillah{text-align:center; margin:0 0 2px; font-family:'Amiri',"Traditional Arabic","Noto Naskh Arabic",serif; font-size:40px; line-height:1.3; color:#e9c98b}
+  .hdr-date{text-align:center; font-family:Georgia,serif; font-size:23px; line-height:1.2; color:#F6EFDD}
+  .hdr-loc{text-align:center; font-size:12px; color:#C4D6C9; margin-top:5px; letter-spacing:.2px}
   .ptitle{font-size:19px; font-weight:700; color:var(--ink); margin:14px 4px 0; letter-spacing:.2px}
   .phint{font-size:13.5px; color:var(--muted); margin:2px 4px 0}
   .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-top:14px}
@@ -234,9 +236,9 @@
   }
   header{background:linear-gradient(135deg,#17423F 0%,#1F5F5C 55%,#2E7D7B 100%)}
   .bismillah{color:#E7D3A2}
-  nav{background:#F6F1E7; border-top:1px solid var(--line); box-shadow:0 -6px 18px rgba(35,31,29,.06)}
-  nav button{color:#6E655F}
-  nav button.on{color:#2E7D7B}
+  nav{background:linear-gradient(135deg,#17423F 0%,#1F5F5C 55%,#2E7D7B 100%); border-top:none; box-shadow:0 -6px 18px rgba(20,30,25,.20)}
+  nav button{color:rgba(246,239,221,.60)}
+  nav button.on{color:#F6EFDD; background:rgba(246,239,221,.14); border-radius:12px}
   nav button.on .ic{filter:none}
   .stepper button{background:#EFE4D1; border-color:#D8CCB8; color:#2E7D7B}
   .stepper button[data-d="-1"], .stepper button[data-md="-1"]{
@@ -302,7 +304,7 @@
   [stroke="#e9c98b"]{stroke:#C49A45}
   /* deep pine-graphite instead of near-black */
   :root{--ink:#26332E}
-  .day .tnmtext span, .day .tnmtext span span{color:#2E7D7B !important}
+  .day .tnmtext span, .day .tnmtext span span{color:var(--ink) !important}
 </style>
 <style id="extra-colors">
   input[type=range]{accent-color:#2E7D7B}
@@ -310,7 +312,7 @@
   .prayer-ic svg [stroke], .mini svg [stroke], .tiny svg [stroke]{stroke:#2E7D7B}
   .prayer-ic svg [fill]:not([fill="none"]), .mini svg [fill]:not([fill="none"]), .tiny svg [fill]:not([fill="none"]){fill:#2E7D7B}
   #qbNeedle [fill]:not([fill="none"]){fill:#2E7D7B}
-  .day .tnmtext, .day .trng2, .day .tnext{color:#2E7D7B !important}
+  .day .tnmtext, .day .trng2, .day .tnext{color:var(--ink) !important}
 </style>
 <style id="extra-slider">
   input[type=range]{-webkit-appearance:none; appearance:none; height:22px; background:transparent}
@@ -568,11 +570,11 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '88';
+  var APP_VERSION = '90';
   var KEY = 'kada.v1';
 
   var state = {
-    settings: { name:'', birth:'', age:15, bulugh:'', start:'', repaymentStart:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} },
+    settings: { name:'', birth:'', age:15, bulugh:'', start:'', city:'', repaymentStart:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} },
     settingsUpdatedAt: 0,
     journal: {},
     stamps: {},
@@ -668,9 +670,23 @@
   }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function nf(n){ return Math.round(n).toLocaleString('ru-RU'); }
+  var HIJRI_MONTHS = ['Мухаррам','Сафар','Раби аль-авваль','Раби ас-сани','Джумада аль-уля','Джумада ас-сания','Раджаб','Шаабан','Рамадан','Шавваль','Зуль-када','Зуль-хиджа'];
+  function hijriTodayText(){
+    var d = new Date();
+    var h = hijriYM(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    return h[2] + ' ' + HIJRI_MONTHS[h[1] - 1] + ' ' + h[0];
+  }
+  function locText(){
+    if(state.settings && state.settings.city) return state.settings.city;
+    var g = loadGeo();
+    if(!g) return 'Местоположение не задано';
+    var la = Math.abs(g.lat).toFixed(2), lo = Math.abs(g.lon).toFixed(2);
+    return la + '° ' + (g.lat >= 0 ? 'с.ш.' : 'ю.ш.') + ', ' + lo + '° ' + (g.lon >= 0 ? 'в.д.' : 'з.д.');
+  }
   function pageHeader(title, hint, color, size){
     return '<header><div class="wrap">' +
-      '<div class="bismillah" lang="ar" dir="rtl">بسم الله الرحمن الرحيم</div>' +
+      '<div class="hdr-date">' + hijriTodayText() + '</div>' +
+      '<div class="hdr-loc">' + locText() + '</div>' +
     '</div></header>' +
     '<div class="wrap">' +
       '<div class="ptitle" style="' + (color ? ('color:' + color + ';') : '') + (size ? ('font-size:' + size + ';white-space:nowrap;') : '') + '">' + esc(title) + '</div>' +
@@ -916,7 +932,7 @@
     var j = (Math.floor((10985 - l) / 5316)) * (Math.floor((50 * l) / 17719)) + (Math.floor(l / 5670)) * (Math.floor((43 * l) / 15238));
     l = l - (Math.floor((30 - j) / 15)) * (Math.floor((17719 * j) / 50)) - (Math.floor(j / 16)) * (Math.floor((15238 * j) / 43)) + 29;
     var hm = Math.floor((24 * l) / 709);
-    var hd = l - Math.floor((709 * hm) / 24);
+    var hd = Math.round(l - Math.floor((709 * hm) / 24));
     var hy = 30 * n + j - 30;
     return [hy, hm, hd];
   }
@@ -2187,6 +2203,7 @@
         '<label>Совершеннолетие (по умолчанию 15 лунных лет) или дата принятия Ислама</label><input type="date" name="bulugh" value="' + (s.bulugh||'') + '">' +
         '<label>Возраст совершеннолетия (булюг, лунных лет)</label><input type="number" name="age" min="12" max="15" step="1" value="' + (s.age||15) + '">' +
         '<label>Начал совершать намаз</label><input type="date" name="start" value="' + (s.start||'') + '">' +
+        '<label>Город (для шапки)</label><input type="text" name="city" value="' + esc(s.city||'') + '" placeholder="например, Душанбе" autocomplete="address-level2">' +
         '<label>Начало восполнения када (для расчёта темпа)</label><input type="date" name="repaymentStart" value="' + (s.repaymentStart||'') + '">' +
         '<div class="check"><input type="checkbox" id="v2" name="vitr" ' + (s.vitr?'checked':'') + '><label for="v2" style="margin:0">Учитывать витр</label></div>' +
         '<label>Темп восполнения када намаза в день</label><input type="number" name="pace" min="1" max="1000" step="1" value="' + (s.pace||18) + '">' +
@@ -2395,7 +2412,7 @@
         localStorage.removeItem(KEY);
         localStorage.removeItem(SYNC_KEY);
         syncCfg = { provider:'gist', token:'', gistId:'', login:'', lastSync:0 };
-        state.settings = { name:'', birth:'', age:15, bulugh:'', start:'', repaymentStart:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} };
+        state.settings = { name:'', birth:'', age:15, bulugh:'', start:'', city:'', repaymentStart:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} };
         state.settingsUpdatedAt = 0;
         state.journal = {};
         state.stamps = {};
