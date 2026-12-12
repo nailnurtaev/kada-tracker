@@ -568,7 +568,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '87';
+  var APP_VERSION = '88';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1218,12 +1218,14 @@
     }else{
       st.forecast = null;
     }
-    var planPaceTxt = '';
+    var planPaceTxt = '', planNeededTxt = '', planDateTxt = '';
     if(state.settings.planDate){
       var pd = C.parseISO(state.settings.planDate);
       if(pd){
         var daysLeft = Math.max(1, C.diffDays(C.today(), pd));
-        planPaceTxt = 'Нужно в день: ' + nf(c.remaining / daysLeft) + ' · до ' + C.fmt(pd);
+        planNeededTxt = nf(c.remaining / daysLeft);
+        planDateTxt = C.fmt(pd);
+        planPaceTxt = 'Нужно в день: ' + planNeededTxt + ' · до ' + planDateTxt;
       }
     }
     var streak = 0;
@@ -1254,13 +1256,14 @@
       '<div class="grid2" style="margin-top:14px">' +
         '<div class="stat"><div class="k">Сегодня</div><div class="v" style="color:' + (st.todayDone >= pace ? 'var(--green)' : 'var(--red)') + '">' + nf(st.todayDone) + '</div></div>' +
         '<div class="stat"><div class="k">Средний темп</div><div class="v" style="color:' + (avgAll >= pace ? 'var(--green)' : 'var(--red)') + '">' + avgAll.toFixed(1).replace('.', ',') + '</div></div>' +
-        '<div class="stat"><div class="k">Средний темп за месяц</div><div class="v" style="color:' + (avg30 >= pace ? 'var(--green)' : 'var(--red)') + '">' + avg30.toFixed(1).replace('.', ',') + ' <small>в день</small></div></div>' +
+        '<div class="stat"><div class="k">Средний темп за месяц</div><div class="v" style="color:' + (avg30 >= pace ? 'var(--green)' : 'var(--red)') + '">' + avg30.toFixed(1).replace('.', ',') + '</div></div>' +
         '<div class="stat"><div class="k">Отклонение от плана</div><div class="v" style="color:' + (devPlan < 0 ? 'var(--red)' : 'var(--green)') + '">' +
           (devPlan > 0 ? '+' : '') + nf(devPlan) + '</div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:14px">' +
         '<div class="muted">Темп плана: ' + nf(state.settings.pace) + ' в день</div>' +
-        (planPaceTxt ? '<div class="muted" style="margin-top:4px">' + planPaceTxt + '</div>' : '') +
+        (planNeededTxt ? '<div class="row" style="margin-top:10px"><div class="muted">Нужно в день</div>' +
+          '<div style="font-weight:800;font-size:18px">' + planNeededTxt + ' · до ' + planDateTxt + '</div></div>' : '') +
         '<div class="row" style="margin-top:10px"><div class="muted">Прогноз по плану</div>' +
         '<div style="font-weight:800;font-size:18px">' + (planDate ? C.fmt(planDate) : '—') + '</div></div>' +
         '<div class="row" style="margin-top:10px"><div class="muted">Прогноз по текущему темпу</div>' +
