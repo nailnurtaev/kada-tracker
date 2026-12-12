@@ -568,7 +568,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '86';
+  var APP_VERSION = '87';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1253,7 +1253,7 @@
       '</div>' +
       '<div class="grid2" style="margin-top:14px">' +
         '<div class="stat"><div class="k">Сегодня</div><div class="v" style="color:' + (st.todayDone >= pace ? 'var(--green)' : 'var(--red)') + '">' + nf(st.todayDone) + '</div></div>' +
-        '<div class="stat"><div class="k">Средний темп за весь период</div><div class="v" style="color:' + (avgAll >= pace ? 'var(--green)' : 'var(--red)') + '">' + avgAll.toFixed(1).replace('.', ',') + ' <small>в день</small><div class="muted" style="font-size:10px;margin-top:2px">' + daysAllTxt + '</div></div></div>' +
+        '<div class="stat"><div class="k">Средний темп</div><div class="v" style="color:' + (avgAll >= pace ? 'var(--green)' : 'var(--red)') + '">' + avgAll.toFixed(1).replace('.', ',') + '</div></div>' +
         '<div class="stat"><div class="k">Средний темп за месяц</div><div class="v" style="color:' + (avg30 >= pace ? 'var(--green)' : 'var(--red)') + '">' + avg30.toFixed(1).replace('.', ',') + ' <small>в день</small></div></div>' +
         '<div class="stat"><div class="k">Отклонение от плана</div><div class="v" style="color:' + (devPlan < 0 ? 'var(--red)' : 'var(--green)') + '">' +
           (devPlan > 0 ? '+' : '') + nf(devPlan) + '</div></div>' +
