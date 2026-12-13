@@ -611,11 +611,11 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '117';
+  var APP_VERSION = '122';
   var KEY = 'kada.v1';
 
   var state = {
-    settings: { name:'', birth:'', age:15, bulugh:'', start:'', city:'', repaymentStart:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} },
+    settings: { name:'', birth:'', age:15, bulugh:'', start:'', city:'', repaymentStart:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', lang:'ru', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} },
     settingsUpdatedAt: 0,
     journal: {},
     stamps: {},
@@ -728,6 +728,94 @@
     var la = Math.abs(g.lat).toFixed(2), lo = Math.abs(g.lon).toFixed(2);
     return la + '° ' + (g.lat >= 0 ? 'с.ш.' : 'ю.ш.') + ', ' + lo + '° ' + (g.lon >= 0 ? 'в.д.' : 'з.д.');
   }
+
+  var MONTH_TG = {
+    'Мухаррам':'Муҳаррам','Сафар':'Сафар','Раби аль-авваль':'Рабиъул-аввал','Раби ас-сани':'Рабиъус-сонӣ',
+    'Джумада аль-уля':'Ҷумодул-аввал','Джумада ас-сания':'Ҷумодус-сонӣ','Раджаб':'Раҷаб','Шаабан':'Шаъбон',
+    'Рамадан':'Рамазон','Шавваль':'Шаввол','Зуль-када':'Зулқаъда','Зуль-хиджа':'Зулҳиҷҷа'
+  };
+  var TG = {
+    'Када намаз':'Қазои намоз',
+    'Учёт пропущенных намазов':'Баҳисобгирии намозҳои қазо',
+    'Сегодня':'Имрӯз','Время':'Вақт','История':'Таърих','Статистика':'Омор','Кибла':'Қибла','Настройки':'Танзимот',
+    'Када':'Қазо','Время намаза':'Вақти намоз','Статистика ':'Омор',
+    'Фаджр':'Бомдод','Зухр':'Пешин','Аср':'Аср','Магриб':'Шом','Иша':'Хуфтан','Витр':'Витр','Джума':'Джума',
+    'Осталось восполнить':'Боқӣ мондааст','Восполнено':'Иҷро шуд',
+    'Средний темп':'Суръати миёна','Средний темп за месяц':'Суръати миёна дар моҳ',
+    'Отклонение от плана':'Фарқ аз нақша','Темп плана':'Суръати нақша',
+    'Нужно в день':'Дар як рӯз лозим','Прогноз по плану':'Пешгӯӣ аз рӯи нақша',
+    'Прогноз по текущему темпу':'Пешгӯӣ аз рӯи суръати ҷорӣ',
+    'Следующий намаз':'Намози навбатӣ','Восход солнца':'Тулуи офтоб',
+    'Ишрак / Духа':'Ишроқ / Зуҳо','Солнце в зените':'Офтоб дар авҷ','Закат солнца':'Ғуруби офтоб',
+    'Тахаджуд / Витр':'Таҳаҷҷуд / Витр',
+    'После Фаджр и Аср нежелательно читать добровольные (нафль, сунна) намазы.':
+      'Баъди Бомдод ва Аср хондани намозҳои нафл ва сунна номатлуб аст.',
+    'Имя':'Ном','Дата рождения':'Санаи таваллуд','Сана':'Сана',
+    'Начал совершать намаз':'Оғози хондани намоз',
+    'Начало восполнения када (для расчёта темпа)':'Оғози иҷрои қазо (барои ҳисоби суръат)',
+    'Совершеннолетие (по умолчанию 15 лунных лет) или дата принятия Ислама':
+      'Булуғ (аз рӯи пешфарз 15 соли қамарӣ) ё санаи қабули Ислом',
+    'Возраст совершеннолетия (булюг, лунных лет)':'Синни булуғ (соли қамарӣ)',
+    'Учитывать витр':'Ба витр ҳисоб кардан',
+    'Темп восполнения када намаза в день':'Суръати иҷрои қазои намоз дар як рӯз',
+    'Тема':'Мавзӯъ','Размер текста':'Андозаи матн',
+    'План: закрыть к дате':'Нақша: анҷом то сана',
+    'Фиксированное время Джума намаза':'Вақти муқаррарии намози Ҷумъа',
+    'Время Джума намаза':'Вақти намози Ҷумъа',
+    'Поправки времени, минуты':'Ислоҳи вақт, дақиқа',
+    'Мазхаб (время Аср намаза)':'Мазҳаб (вақти намози Аср)',
+    'Метод расчёта Фаджр и Иша намаза':'Усули ҳисоби намози Фаҷр ва Ишо',
+    'Светлая (песок)':'Равшан (регистон)','Тёмная':'Торик',
+    'Сохранить настройки':'Нигоҳ доштани танзимот',
+    'Приложение':'Барнома','Версия приложения':'Нусхаи барнома','Обновить приложение':'Навсозии барнома',
+    'Данные':'Маълумот','Скачать JSON':'Боргирии JSON','Импорт JSON':'Ворид кардани JSON',
+    'Сбросить всё':'Аз нав оғоз кардан',
+    'Включить компас':'Компасро фаъол кардан','Без компаса (по северу)':'Бе компас (аз рӯи шимол)',
+    'Компас выключен':'Компас хомӯш аст','До Каабы':'То Каъба',
+    'Направление на Каабу':'Самт ба Каъба',
+    'Восполнил':'Иҷро шуд','Осталось':'Боқӣ','Намаз':'Намоз','%':'%',
+    'За месяц':'Дар моҳ','Дней с записями':'Рӯзҳои сабтшуда',
+    'Среднее в день':'Миёна дар як рӯз','Всего восполнено':'Ҳамагӣ иҷро шуд',
+    'Календарь':'Тақвим','сейчас':'ҳозир','Журнал':'Журнал',
+    'Нежелательное время для добровольных (нафль, сунна) намазов':'Вақти номатлуб барои намозҳои нафл ва сунна'
+  };
+  function tgName(v){
+    if(TG[v]) return TG[v];
+    var m = /^(.+?)\s+(\d{1,2}:\d{2}.*)$/.exec(v);
+    return TG[v] || v;
+  }
+  function trString(raw){
+    if(!state.settings || state.settings.lang !== 'tg') return raw;
+    var s = raw.trim();
+    if(!s) return raw;
+    if(TG[s]) return raw.replace(s, TG[s]);
+    var q = /^«(.+)»$/.exec(s);
+    if(q && TG[q[1]]) return raw.replace(s, '«' + TG[q[1]] + '»');
+    var m;
+    m = /^До конца (.+?) — осталось (.+)$/.exec(s);
+    if(m) return raw.replace(s, 'То анҷоми ' + tgName(m[1]) + ' — боқӣ ' + m[2]);
+    m = /^через (.+)$/.exec(s);
+    if(m) return raw.replace(s, 'баъд аз ' + m[1]);
+    m = /^(\d{1,2})\s+(.+)\s+(\d{3,4})$/.exec(s);
+    if(m && MONTH_TG[m[2]]) return raw.replace(s, m[1] + ' ' + MONTH_TG[m[2]] + ' ' + m[3]);
+    m = /^из (.+) када$/.exec(s);
+    if(m) return raw.replace(s, 'аз ' + m[1] + ' қазо');
+    return raw;
+  }
+  function translateUI(root){
+    if(!state.settings || state.settings.lang !== 'tg' || !root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(function(node){
+      if(node.nodeValue && node.nodeValue.trim()) node.nodeValue = trString(node.nodeValue);
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[placeholder]'), function(el){
+      var v = el.getAttribute('placeholder');
+      if(TG[v]) el.setAttribute('placeholder', TG[v]);
+    });
+  }
+
   function pageHeader(title, hint, color, size){
     return '<header><div class="hdr-crescent"></div><div class="hdr-mosque"></div><div class="wrap">' +
       '<div class="hdr-basmala" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>' +
@@ -757,6 +845,7 @@
       nav.style.display = 'none';
       app.innerHTML = setupHTML();
       bindSetup();
+      translateUI(app);
       return;
     }
     nav.style.display = 'block';
@@ -771,6 +860,7 @@
     else { app.innerHTML = settingsHTML(); bindSettings(); }
     if(ui.modal){ app.insertAdjacentHTML('beforeend', modalHTML()); bindModal(); }
     if(ui.syncModal){ app.insertAdjacentHTML('beforeend', syncModalHTML()); bindSyncModal(); }
+    translateUI(app); translateUI(document.getElementById('nav'));
   }
 
   function setupHTML(){
@@ -1145,7 +1235,7 @@
         if(stt.type === 'forbidden'){
           headTitle = stt.name + ' — ' + cds;
           headHint = '';
-          headColor = 'var(--red)';
+          headColor = 'var(--ink)';
         }else if(stt.type === 'special'){
           headTitle = 'Ишрак / Духа — ' + cds;
           headHint = '';
@@ -1498,7 +1588,7 @@
     entries.sort(function(x, y){ return x.a - y.a; });
     var stNow = currentStatus(now, t, tNext);
     var rows = entries.map(function(e){
-      var cur = !!(stNow && stNow.type === e.kind &&
+      var cur = !!(stNow && (stNow.type === e.kind || (stNow.type === 'forbidden' && e.kind === 'makruh')) &&
         ((stNow.key && e.key === stNow.key) || (!stNow.key && e.name === stNow.name)));
       var cls = cur ? (e.kind === 'makruh' ? ' curbad' : ' cur') : '';
       var nameColor = (e.kind === 'makruh') ? 'var(--red)'
@@ -2336,6 +2426,10 @@
         '<div class="check"><input type="checkbox" id="v2" name="vitr" ' + (s.vitr?'checked':'') + '><label for="v2" style="margin:0">Учитывать витр</label></div>' +
         '<label>Темп восполнения када намаза в день</label><input type="number" name="pace" min="1" max="1000" step="1" value="' + (s.pace||18) + '">' +
         '<div class="preview" id="setPreview"></div>' +
+        '<label>Язык / Забон</label><select name="lang">' +
+          '<option value="ru"' + ((s.lang||'ru') === 'ru' ? ' selected' : '') + '>Русский</option>' +
+          '<option value="tg"' + (s.lang === 'tg' ? ' selected' : '') + '>Тоҷикӣ</option>' +
+        '</select>' +
         '<label>Тема</label><select name="theme">' +
           '<option value="light"' + ((s.theme||'light') === 'light' ? ' selected' : '') + '>Светлая (песок)</option>' +
           '<option value="dark"' + (s.theme === 'dark' ? ' selected' : '') + '>Тёмная</option>' +
@@ -2425,6 +2519,7 @@
       state.settings.madhab = form.madhab.value || 'shafi';
       state.settings.method = form.method.value || 'mwl';
       state.settings.theme = form.theme.value || 'light';
+      state.settings.lang = form.lang ? (form.lang.value || 'ru') : 'ru';
       state.settings.fontScale = Number(form.fontScale.value) || 1;
       state.settings.planDate = form.planDate.value || '';
       state.settings.jumaFixed = !!form.jumaFixed.checked;
@@ -2540,7 +2635,7 @@
         localStorage.removeItem(KEY);
         localStorage.removeItem(SYNC_KEY);
         syncCfg = { provider:'gist', token:'', gistId:'', login:'', lastSync:0 };
-        state.settings = { name:'', birth:'', age:15, bulugh:'', start:'', city:'', repaymentStart:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} };
+        state.settings = { name:'', birth:'', age:15, bulugh:'', start:'', city:'', repaymentStart:'', vitr:true, pace:18, madhab:'shafi', method:'mwl', theme:'light', lang:'ru', fontScale:1, planDate:'', jumaFixed:false, jumaTime:'13:00', offsets:{} };
         state.settingsUpdatedAt = 0;
         state.journal = {};
         state.stamps = {};
