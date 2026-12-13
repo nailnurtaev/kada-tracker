@@ -364,6 +364,15 @@
   [fill="#b3261e"], [fill="#c62828"], [fill="#B86B4B"]{fill:#2E7D7B}
   [stroke="#b3261e"], [stroke="#c62828"], [stroke="#B86B4B"]{stroke:#2E7D7B}
 </style>
+
+<style id="warm-accent">
+  body{padding-top:8px}
+  .pcard.day.cur, .pcard.day.curbad{background:#EFE2C6 !important; border-color:#DCC9A4 !important}
+  .day.cur, .day.curbad{background:#EFE2C6}
+  .stepper button[data-d="-1"], .stepper button[data-md="-1"]{
+    background:#F3E7CD; border-color:#DCC9A4; color:#8A6A2F;
+  }
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -602,7 +611,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '114';
+  var APP_VERSION = '115';
   var KEY = 'kada.v1';
 
   var state = {
