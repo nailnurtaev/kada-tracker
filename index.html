@@ -272,8 +272,8 @@
 </style>
 
 <style id="layout-fix">
-  html,body{max-width:520px;margin-left:auto;margin-right:auto}
-  nav{left:0;right:0;margin-left:auto;margin-right:auto;max-width:520px}
+  html,body{max-width:100%;overflow-x:hidden}
+  nav{left:0;right:0;margin-left:auto;margin-right:auto;max-width:480px}
   .pcard.plate{padding:10px 30px !important}
   .pcard.plate .prayer{padding:0 !important;border:0;gap:8px}
 </style>
@@ -300,6 +300,72 @@
   .pcard.plate{padding:10px 38px !important}
   .pcard.plate .plate-bg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:0}
   .pcard.plate .prayer{position:relative;z-index:1}
+</style>
+
+<style id="final2">
+  #app .plist-card .pcard.plate{margin:0 8px 10px !important}
+  #app .pcard.plate .prayer{justify-content:center !important;gap:12px !important;width:100% !important}
+  #app .pcard.plate .name{flex:0 0 auto !important}
+  #app .pcard.plate .prayer-ic{background:transparent !important;border:0 !important;box-shadow:none !important}
+  #app .pcard.plate .stepper button{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
+  #app .pcard.plate .stepper button.rose{width:30px !important;height:30px !important}
+  #app .pcard.plate .stepper button.rose svg{width:30px !important;height:30px !important;display:block}
+</style>
+
+<style id="final3">
+  #app .pcard.plate .prayer{justify-content:space-between !important;gap:8px !important;padding-top:8px !important;padding-bottom:2px !important}
+  #app .pcard.plate .name{flex:1 1 auto !important}
+</style>
+<style id="app-width">#app{max-width:480px;margin-left:auto;margin-right:auto}</style>
+<style id="width2">
+  html,body{width:100% !important;max-width:100% !important;overflow-x:hidden}
+  #app{width:100% !important;max-width:480px !important;margin-left:auto !important;margin-right:auto !important;box-sizing:border-box}
+  #app .pcard.plate{width:auto !important;box-sizing:border-box}
+</style>
+
+<style id="final4">
+  #app .pcard.plate{padding:8px 14px !important}
+  #app .pcard.plate .prayer{gap:6px !important;justify-content:space-between !important}
+  #app .pcard.plate .name{min-width:0 !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px !important}
+  #app .pcard.plate .prayer-ic{width:34px !important;height:34px !important;flex:0 0 34px !important}
+  #app .pcard.plate .prayer-ic svg.pstar{width:32px !important;height:32px !important}
+  #app .pcard.plate .stepper{gap:4px !important;flex:0 0 auto}
+  #app .pcard.plate .val{min-width:34px !important;font-size:16px !important}
+  #app .pcard.plate .stepper button.rose{width:26px !important;height:26px !important}
+  #app .pcard.plate .stepper button.rose svg{width:26px !important;height:26px !important}
+</style>
+
+<style id="final5">
+  #app .pcard.plate{padding:8px 10px !important}
+  #app .pcard.plate .name{font-size:15px !important}
+  #app .pcard.plate .val{min-width:30px !important;font-size:15px !important}
+  #app .pcard.plate .stepper{gap:3px !important}
+  #app .pcard.plate .stepper button.rose{width:24px !important;height:24px !important}
+  #app .pcard.plate .stepper button.rose svg{width:24px !important;height:24px !important}
+  #app .pcard.plate .prayer-ic{width:30px !important;height:30px !important;flex:0 0 30px !important}
+  #app .pcard.plate .prayer-ic svg.pstar{width:28px !important;height:28px !important}
+</style>
+
+<style id="final6">
+  #app .pcard.plate{padding:8px 12px !important}
+  #app .pcard.plate .name{font-size:16px !important}
+  #app .pcard.plate .val{min-width:32px !important;font-size:16px !important}
+  #app .pcard.plate .stepper button.rose{width:26px !important;height:26px !important}
+  #app .pcard.plate .stepper button.rose svg{width:26px !important;height:26px !important}
+  #app .pcard.plate .prayer-ic{width:34px !important;height:34px !important;flex:0 0 34px !important}
+  #app .pcard.plate .prayer-ic svg.pstar{width:32px !important;height:32px !important}
+</style>
+
+
+<style id="final7">
+  #app .pcard.plate .prayer{padding-top:18px !important;padding-bottom:4px !important;align-items:center !important}
+</style>
+
+<style id="time-fix2">
+  .pcard.day .tnmtext, .pcard.day .trng2, .pcard.day .tnmtext span{color:var(--ink) !important}
+  .pcard.day .mini svg [fill]:not([fill="none"]){fill:#2E7D7B !important}
+  .pcard.day .mini svg [stroke]{stroke:#2E7D7B !important}
+  .pcard.day.cur, .pcard.day.curbad{background:#EFE2C6 !important;border-color:#DCC9A4 !important}
 </style>
 </head>
 <body>
@@ -539,7 +605,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '146';
+  var APP_VERSION = '156';
   var KEY = 'kada.v1';
 
   var state = {
