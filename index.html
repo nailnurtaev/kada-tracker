@@ -611,7 +611,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '128';
+  var APP_VERSION = '133';
   var KEY = 'kada.v1';
 
   var state = {
@@ -928,12 +928,63 @@
     'Календарь':'Календарь','Журнал':'Журнал','сейчас':'азыр'
   };
 
+
+  var MONTH_TT = {
+    'Мухаррам':'Мөхәррәм','Сафар':'Сәфәр','Раби аль-авваль':'Рәбигъ әл-әүвәл','Раби ас-сани':'Рәбигъ әс-сани',
+    'Джумада аль-уля':'Җөмәдә әл-үла','Джумада ас-сания':'Җөмәдә әс-сания','Раджаб':'Рәҗәб','Шаабан':'Шәгъбан',
+    'Рамадан':'Рамазан','Шавваль':'Шәүвәл','Зуль-када':'Зөлкагъдә','Зуль-хиджа':'Зөлхиҗҗә'
+  };
+  var TT = {
+    'Када намаз':'Када намаз',
+    'Учёт пропущенных намазов':'Укылмаган намазлар исәбе',
+    'Сегодня':'Бүген','Время':'Вакыт','История':'Тарих','Статистика':'Статистика','Кибла':'Кибла','Настройки':'Көйләүләр',
+    'Када':'Када','Время намаза':'Намаз вакыты',
+    'Фаджр':'Иртәнге','Зухр':'Өйлә','Аср':'Икенде','Магриб':'Ахшам','Иша':'Ястү','Витр':'Витр','Джума':'Җомга',
+    'Осталось восполнить':'Калды','Восполнено':'Башкарылды',
+    'Средний темп':'Уртача тизлек','Средний темп за месяц':'Айлык уртача тизлек',
+    'Отклонение от плана':'Планнан тайпылу','Темп плана':'План тизлеге',
+    'Нужно в день':'Көнгә кирәк','Прогноз по плану':'План буенча фараз',
+    'Прогноз по текущему темпу':'Агымдагы тизлек буенча фараз',
+    'Следующий намаз':'Киләсе намаз','Восход солнца':'Кояш чыгу',
+    'Ишрак / Духа':'Ишрак / Духа','Солнце в зените':'Кояш төштә','Закат солнца':'Кояш бату',
+    'Тахаджуд / Витр':'Тәһаҗҗүд / Витр',
+    'После Фаджр и Аср нежелательно читать добровольные (нафль, сунна) намазы.':
+      'Иртәнге һәм Икенде намазларыннан соң нәфел һәм сөннәт намазларын уку мәкрүһ.',
+    'Имя':'Исем','Дата рождения':'Туган көн','Сана':'Көн',
+    'Начал совершать намаз':'Намаз укый башлаган',
+    'Начало восполнения када (для расчёта темпа)':'Каданы тутыру башы (тизлек исәбе өчен)',
+    'Совершеннолетие (по умолчанию 15 лунных лет) или дата принятия Ислама':
+      'Бәлагать (гадәттә 15 ай елы) яки Исламны кабул иткән көн',
+    'Возраст совершеннолетия (булюг, лунных лет)':'Бәлагать яше (ай елы)',
+    'Учитывать витр':'Витрны исәпкә алу',
+    'Темп восполнения када намаза в день':'Көнгә када тутыру тизлеге',
+    'Тема':'Тема','Размер текста':'Текст зурлыгы',
+    'План: закрыть к дате':'План: көнгә кадәр ябу',
+    'Фиксированное время Джума намаза':'Җомга намазының билгеләнгән вакыты',
+    'Время Джума намаза':'Җомга намазы вакыты',
+    'Поправки времени, минуты':'Вакыт төзәтмәләре, минут',
+    'Мазхаб (время Аср намаза)':'Мәзһәб (Икенде намазы вакыты)',
+    'Метод расчёта Фаджр и Иша намаза':'Иртәнге һәм Ястү исәпләү ысулы',
+    'Светлая (песок)':'Якты (ком)','Тёмная':'Төнге',
+    'Сохранить настройки':'Көйләүләрне саклау',
+    'Приложение':'Кушымта','Версия приложения':'Кушымта версиясе','Обновить приложение':'Кушымтаны яңарту',
+    'Данные':'Мәгълүмат','Скачать JSON':'JSON йөкләү','Импорт JSON':'JSON импорт',
+    'Сбросить всё':'Барын чистарту',
+    'Включить компас':'Компасны кабызу','Без компаса (по северу)':'Компассыз (төньяк буенча)',
+    'Компас выключен':'Компас сүнгән','До Каабы':'Кагъбәгә кадәр',
+    'Восполнил':'Башкардым','Осталось':'Калды','Намаз':'Намаз',
+    'За месяц':'Ай эчендә','Дней с записями':'Язмалы көннәр',
+    'Среднее в день':'Көнгә уртача','Всего восполнено':'Барлыгы башкарылды',
+    'Календарь':'Календарь','Журнал':'Журнал','сейчас':'хәзер'
+  };
+
   function langDict(){
     if(!state.settings) return null;
     if(state.settings.lang === 'tg') return TG;
     if(state.settings.lang === 'uz') return UZ;
     if(state.settings.lang === 'kz') return KZ;
     if(state.settings.lang === 'ky') return KY;
+    if(state.settings.lang === 'tt') return TT;
     return null;
   }
   function trString2(raw){
@@ -942,6 +993,7 @@
     var uz = state.settings.lang === 'uz';
     var kz = state.settings.lang === 'kz';
     var ky = state.settings.lang === 'ky';
+    var tt = state.settings.lang === 'tt';
     var s = raw.trim();
     if(!s) return raw;
     if(dict[s]) return raw.replace(s, dict[s]);
@@ -953,8 +1005,12 @@
       var nm = dict[m[1]] || m[1];
       var val = m[2];
       if(uz) val = val.replace(/мин/g,'дақ.').replace(/ ч /g,' соат ');
+      if(kz) val = val.replace(/ ч /g,' сағ ');
+      if(ky) val = val.replace(/ ч /g,' саат ');
+      if(tt) val = val.replace(/ ч /g,' сәг ');
       if(kz) return raw.replace(s, nm + ' аяқталуына — ' + val + ' қалды');
       if(ky) return raw.replace(s, nm + ' бүтүшүнө — ' + val + ' калды');
+      if(tt) return raw.replace(s, nm + ' бетүенә — ' + val + ' калды');
       return raw.replace(s, uz ? (nm + ' тугашига — ' + val + ' қолди') : ('То анҷоми ' + nm + ' — боқӣ ' + val));
     }
     m = /^(.+?) — (.+)$/.exec(s);
@@ -963,6 +1019,7 @@
       if(uz) v2 = v2.replace(/мин/g,'дақ.').replace(/ ч /g,' соат ');
       if(kz) v2 = v2.replace(/ ч /g,' сағ ');
       if(ky) v2 = v2.replace(/ ч /g,' саат ');
+      if(tt) v2 = v2.replace(/ ч /g,' сәг ');
       return raw.replace(s, dict[m[1]] + ' — ' + v2);
     }
     m = /^через (.+)$/.exec(s);
@@ -971,16 +1028,19 @@
       if(uz) v = v.replace(/мин/g,'дақ.').replace(/ ч /g,' соат ');
       if(kz) v = v.replace(/ ч /g,' сағ ');
       if(ky) v = v.replace(/ ч /g,' саат ');
+      if(tt) v = v.replace(/ ч /g,' сәг ');
       if(kz) return raw.replace(s, v + ' кейін');
       if(ky) return raw.replace(s, v + ' кийин');
+      if(tt) return raw.replace(s, v + ' соң');
       return raw.replace(s, uz ? (v + 'дан сўнг') : ('баъд аз ' + v));
     }
     m = /^(\d{1,2})\s+(.+)\s+(\d{3,4})$/.exec(s);
-    var mm = uz ? MONTH_UZ : (kz ? MONTH_KZ : (ky ? MONTH_KY : MONTH_TG));
+    var mm = uz ? MONTH_UZ : (kz ? MONTH_KZ : (ky ? MONTH_KY : (tt ? MONTH_TT : MONTH_TG)));
     if(m && mm[m[2]]) return raw.replace(s, m[1] + ' ' + mm[m[2]] + ' ' + m[3]);
     m = /^из (.+) када$/.exec(s);
     if(m && kz) return raw.replace(s, m[1] + ' қазадан');
     if(m && ky) return raw.replace(s, m[1] + ' кададан');
+    if(m && tt) return raw.replace(s, m[1] + ' кададан');
     if(m) return raw.replace(s, uz ? ('из ' + m[1] + ' қазодан') : ('аз ' + m[1] + ' қазо'));
     return raw;
   }
@@ -1015,6 +1075,14 @@
     while((n = walker.nextNode())) nodes.push(n);
     nodes.forEach(function(node){
       if(node.nodeValue && node.nodeValue.trim()) node.nodeValue = trString2(node.nodeValue);
+      if(node.nodeValue){
+        var L = state.settings.lang;
+        var unit = L === 'tt' ? 'сәг' : (L === 'ky' ? 'саат' : (L === 'kz' ? 'сағ' : (L === 'uz' ? 'соат' : 'ч')));
+        if(unit !== 'ч'){
+          node.nodeValue = node.nodeValue.replace(/(\d+)\s*ч\s*/g, '$1 ' + unit + ' ');
+          node.nodeValue = node.nodeValue.replace(/(\d+)\s*мин\b/g, '$1 ' + (L === 'uz' ? 'дақ.' : 'мин'));
+        }
+      }
     });
     Array.prototype.forEach.call(root.querySelectorAll('[placeholder]'), function(el){
       var v = el.getAttribute('placeholder');
@@ -1437,7 +1505,12 @@
       var stt = currentStatus(nowT, tt, tt2);
       if(stt){
         var dm = Math.max(0, Math.round(stt.left * 60));
-        var cds = dm >= 60 ? (Math.floor(dm / 60) + ' ч ' + (dm % 60) + ' мин') : (dm + ' мин');
+        var hU = ' ч ', mU = ' мин';
+        if(state.settings.lang === 'tt') hU = ' сәг ';
+        if(state.settings.lang === 'kz') hU = ' сағ ';
+        if(state.settings.lang === 'ky') hU = ' саат ';
+        if(state.settings.lang === 'uz'){ hU = ' соат '; mU = ' дақ.'; }
+        var cds = dm >= 60 ? (Math.floor(dm / 60) + hU + (dm % 60) + mU) : (dm + mU);
         if(stt.type === 'forbidden'){
           headTitle = stt.name + ' — ' + cds;
           headHint = '';
@@ -2632,12 +2705,13 @@
         '<div class="check"><input type="checkbox" id="v2" name="vitr" ' + (s.vitr?'checked':'') + '><label for="v2" style="margin:0">Учитывать витр</label></div>' +
         '<label>Темп восполнения када намаза в день</label><input type="number" name="pace" min="1" max="1000" step="1" value="' + (s.pace||18) + '">' +
         '<div class="preview" id="setPreview"></div>' +
-        '<label>Язык / Забон</label><select name="lang">' +
+        '<label>Язык</label><select name="lang">' +
           '<option value="ru"' + ((s.lang||'ru') === 'ru' ? ' selected' : '') + '>Русский</option>' +
           '<option value="tg"' + (s.lang === 'tg' ? ' selected' : '') + '>Тоҷикӣ</option>' +
           '<option value="uz"' + (s.lang === 'uz' ? ' selected' : '') + '>Oʻzbekcha</option>' +
           '<option value="kz"' + (s.lang === 'kz' ? ' selected' : '') + '>Қазақша</option>' +
           '<option value="ky"' + (s.lang === 'ky' ? ' selected' : '') + '>Кыргызча</option>' +
+          '<option value="tt"' + (s.lang === 'tt' ? ' selected' : '') + '>Татарча</option>' +
         '</select>' +
         '<label>Тема</label><select name="theme">' +
           '<option value="light"' + ((s.theme||'light') === 'light' ? ' selected' : '') + '>Светлая (песок)</option>' +
