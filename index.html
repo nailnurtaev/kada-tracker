@@ -403,6 +403,17 @@
   .pcard.plate .stepper{gap:6px}
   .pcard.plate .val{min-width:44px}
 </style>
+
+<style id="row-tune">
+  .prayer-ic{width:44px;height:44px;flex:0 0 44px}
+  .prayer-ic svg.pstar{width:40px;height:40px}
+  .pcard.plate .name{font-size:18px;font-weight:700}
+  .pcard.plate{min-height:84px}
+</style>
+
+<style id="rose-soft">
+  .stepper button.rose{opacity:.88}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -641,7 +652,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '138';
+  var APP_VERSION = '140';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1521,8 +1532,8 @@
   ];
 
 
-  var ROSE_MINUS = '<svg viewBox="0 0 100 100"><path d="M50.0 4.0 L59.1 16.2 L73.0 10.2 L74.7 25.3 L89.8 27.0 L83.8 40.9 L96.0 50.0 L83.8 59.1 L89.8 73.0 L74.7 74.7 L73.0 89.8 L59.1 83.8 L50.0 96.0 L40.9 83.8 L27.0 89.8 L25.3 74.7 L10.2 73.0 L16.2 59.1 L4.0 50.0 L16.2 40.9 L10.2 27.0 L25.3 25.3 L27.0 10.2 L40.9 16.2 Z" fill="#C49A45"/><circle cx="50" cy="50" r="26" fill="#173F3D" stroke="#E8D3A0" stroke-width="2"/><path d="M37 50h26" stroke="#F3D9A0" stroke-width="7" stroke-linecap="round"/></svg>';
-  var ROSE_PLUS = '<svg viewBox="0 0 100 100"><path d="M50.0 4.0 L59.1 16.2 L73.0 10.2 L74.7 25.3 L89.8 27.0 L83.8 40.9 L96.0 50.0 L83.8 59.1 L89.8 73.0 L74.7 74.7 L73.0 89.8 L59.1 83.8 L50.0 96.0 L40.9 83.8 L27.0 89.8 L25.3 74.7 L10.2 73.0 L16.2 59.1 L4.0 50.0 L16.2 40.9 L10.2 27.0 L25.3 25.3 L27.0 10.2 L40.9 16.2 Z" fill="#C49A45"/><circle cx="50" cy="50" r="26" fill="#B8563C" stroke="#E8D3A0" stroke-width="2"/><path d="M50 37v26M37 50h26" stroke="#FBF5E6" stroke-width="7" stroke-linecap="round"/></svg>';
+  var ROSE_MINUS = '<svg viewBox="0 0 100 100"><path d="M50.0 4.0 L59.1 16.2 L73.0 10.2 L74.7 25.3 L89.8 27.0 L83.8 40.9 L96.0 50.0 L83.8 59.1 L89.8 73.0 L74.7 74.7 L73.0 89.8 L59.1 83.8 L50.0 96.0 L40.9 83.8 L27.0 89.8 L25.3 74.7 L10.2 73.0 L16.2 59.1 L4.0 50.0 L16.2 40.9 L10.2 27.0 L25.3 25.3 L27.0 10.2 L40.9 16.2 Z" fill="#2E7D7B" stroke="#C49A45" stroke-width="2"/><circle cx="50" cy="50" r="25" fill="#256A68" stroke="#E8D3A0" stroke-width="1.6"/><path d="M37 50h26" stroke="#F3D9A0" stroke-width="7" stroke-linecap="round"/></svg>';
+  var ROSE_PLUS = '<svg viewBox="0 0 100 100"><path d="M50.0 4.0 L59.1 16.2 L73.0 10.2 L74.7 25.3 L89.8 27.0 L83.8 40.9 L96.0 50.0 L83.8 59.1 L89.8 73.0 L74.7 74.7 L73.0 89.8 L59.1 83.8 L50.0 96.0 L40.9 83.8 L27.0 89.8 L25.3 74.7 L10.2 73.0 L16.2 59.1 L4.0 50.0 L16.2 40.9 L10.2 27.0 L25.3 25.3 L27.0 10.2 L40.9 16.2 Z" fill="#C49A45"/><circle cx="50" cy="50" r="26" fill="#C96A4E" stroke="#E8D3A0" stroke-width="2"/><path d="M50 37v26M37 50h26" stroke="#FBF5E6" stroke-width="7" stroke-linecap="round"/></svg>';
 
   function todayHTML(){
     var c = C.compute(model());
