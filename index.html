@@ -414,6 +414,13 @@
 <style id="rose-soft">
   .stepper button.rose{opacity:.88}
 </style>
+
+<style id="layout-fix">
+  html,body{max-width:520px;margin-left:auto;margin-right:auto}
+  nav{left:0;right:0;margin-left:auto;margin-right:auto;max-width:520px}
+  .pcard.plate{padding:10px 30px !important}
+  .pcard.plate .prayer{padding:0 !important;border:0;gap:8px}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -652,7 +659,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '140';
+  var APP_VERSION = '141';
   var KEY = 'kada.v1';
 
   var state = {
