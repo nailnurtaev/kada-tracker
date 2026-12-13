@@ -328,8 +328,8 @@
 <style id="extra-colors">
   input[type=range]{accent-color:#2E7D7B}
   input[type=checkbox], input[type=radio]{accent-color:#2E7D7B}
-  .prayer-ic svg [stroke], .mini svg [stroke], .tiny svg [stroke]{stroke:#2E7D7B}
-  .prayer-ic svg [fill]:not([fill="none"]), .mini svg [fill]:not([fill="none"]), .tiny svg [fill]:not([fill="none"]){fill:#2E7D7B}
+  .prayer-ic svg.pic [stroke], .mini svg [stroke], .tiny svg [stroke]{stroke:#2E7D7B}
+  .prayer-ic svg.pic [fill]:not([fill="none"]), .mini svg [fill]:not([fill="none"]), .tiny svg [fill]:not([fill="none"]){fill:#2E7D7B}
   #qbNeedle [fill]:not([fill="none"]){fill:#2E7D7B}
   .day .tnmtext, .day .trng2, .day .tnext{color:var(--ink) !important}
 </style>
@@ -372,6 +372,20 @@
   .stepper button[data-d="-1"], .stepper button[data-md="-1"]{
     background:#F3E7CD; border-color:#DCC9A4; color:#8A6A2F;
   }
+</style>
+
+<style id="prayer-row">
+  .prayer-ic{width:38px;height:38px;flex:0 0 38px;background:transparent !important;border:0 !important;border-radius:0;display:inline-flex;align-items:center;justify-content:center}
+  .prayer-ic svg.pstar{width:34px;height:34px;display:block}
+  .stepper button[data-d="-1"]{background:#173F3D;border-color:#C49A45;color:#F3D9A0}
+  .stepper button[data-d="1"]{background:#B8563C;border-color:#C49A45;color:#FBF5E6}
+  .stepper .val{background:none;border:0;min-width:46px;font-size:18px;font-weight:800;color:#173F3D}
+  .pcard .name{gap:9px}
+</style>
+
+<style id="rose-buttons">
+  .stepper button.rose{background:none !important;border:0 !important;padding:0;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center}
+  .stepper button.rose svg{width:32px;height:32px;display:block}
 </style>
 </head>
 <body>
@@ -611,7 +625,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '133';
+  var APP_VERSION = '135';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1480,16 +1494,30 @@
     return d;
   }
 
+
+  var STAR_ICONS = [
+    '<svg class="pstar" viewBox="0 0 100 100"><path d="M50 3 61 25 85 15 75 39 97 50 75 61 85 85 61 75 50 97 39 75 15 85 25 61 3 50 25 39 15 15 39 25Z" fill="#C49A45"/><circle cx="50" cy="50" r="23" fill="#2E7D5B"/><path d="M34 58c4-8 9-12 16-12s12 4 16 12" fill="none" stroke="#F3D9A0" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="37" r="6" fill="#F3D9A0"/></svg>',
+    '<svg class="pstar" viewBox="0 0 100 100"><path d="M50 3 61 25 85 15 75 39 97 50 75 61 85 85 61 75 50 97 39 75 15 85 25 61 3 50 25 39 15 15 39 25Z" fill="#C49A45"/><circle cx="50" cy="50" r="23" fill="#3E8F5A"/><circle cx="50" cy="50" r="10" fill="none" stroke="#F3D9A0" stroke-width="3.4"/><path d="M50 30v8M50 62v8M30 50h8M62 50h8" stroke="#F3D9A0" stroke-width="3.4" stroke-linecap="round"/></svg>',
+    '<svg class="pstar" viewBox="0 0 100 100"><path d="M50 3 61 25 85 15 75 39 97 50 75 61 85 85 61 75 50 97 39 75 15 85 25 61 3 50 25 39 15 15 39 25Z" fill="#C49A45"/><circle cx="50" cy="50" r="23" fill="#3D8F96"/><path d="M34 52c0-7 6-12 13-12s13 5 13 12z" fill="#F3D9A0"/><path d="M30 60h40" stroke="#F3D9A0" stroke-width="3.4" stroke-linecap="round"/></svg>',
+    '<svg class="pstar" viewBox="0 0 100 100"><path d="M50 3 61 25 85 15 75 39 97 50 75 61 85 85 61 75 50 97 39 75 15 85 25 61 3 50 25 39 15 15 39 25Z" fill="#C49A45"/><circle cx="50" cy="50" r="23" fill="#B8563C"/><circle cx="50" cy="46" r="9" fill="#F3D9A0"/><path d="M30 62h40" stroke="#F3D9A0" stroke-width="3.4" stroke-linecap="round"/></svg>',
+    '<svg class="pstar" viewBox="0 0 100 100"><path d="M50 3 61 25 85 15 75 39 97 50 75 61 85 85 61 75 50 97 39 75 15 85 25 61 3 50 25 39 15 15 39 25Z" fill="#C49A45"/><circle cx="50" cy="50" r="23" fill="#24406B"/><path d="M58 36a16 16 0 1 0 0 28 12 12 0 1 1 0-28z" fill="#F3D9A0"/></svg>',
+    '<svg class="pstar" viewBox="0 0 100 100"><path d="M50 3 61 25 85 15 75 39 97 50 75 61 85 85 61 75 50 97 39 75 15 85 25 61 3 50 25 39 15 15 39 25Z" fill="#C49A45"/><circle cx="50" cy="50" r="23" fill="#1F5F4F"/><path d="M50 32l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#F3D9A0"/><circle cx="62" cy="38" r="3" fill="#F3D9A0"/></svg>'
+  ];
+
+
+  var ROSE_MINUS = '<svg viewBox="0 0 100 100"><path d="M50 5 60 27 84 17 74 41 95 50 74 59 84 83 60 73 50 95 40 73 16 83 26 59 5 50 26 41 16 17 40 27Z" fill="#C49A45"/><circle cx="50" cy="50" r="20" fill="#173F3D"/><path d="M39 50h22" stroke="#F3D9A0" stroke-width="7" stroke-linecap="round"/></svg>';
+  var ROSE_PLUS = '<svg viewBox="0 0 100 100"><path d="M50 5 60 27 84 17 74 41 95 50 74 59 84 83 60 73 50 95 40 73 16 83 26 59 5 50 26 41 16 17 40 27Z" fill="#C49A45"/><circle cx="50" cy="50" r="20" fill="#B8563C"/><path d="M50 38v24M38 50h24" stroke="#FBF5E6" stroke-width="7" stroke-linecap="round"/></svg>';
+
   function todayHTML(){
     var c = C.compute(model());
 
     var prayersHTML = C.PRAYERS.map(function(name, i){
       var left = Math.max(0, c.perPrayer[i].left + ui.pending[i]);
       var badge = ui.pending[i] ? ' <span class="delta">(' + (ui.pending[i] > 0 ? '+' : '') + ui.pending[i] + ')</span>' : '';
-      return '<div class="pcard"><div class="prayer"><div><div class="name"><span class="prayer-ic">' + PRAYER_ICONS[i] + '</span>' + name + badge + '</div></div>' +
-        '<div class="stepper"><button data-step="' + i + '" data-d="-1">−</button>' +
+      return '<div class="pcard"><div class="prayer"><div><div class="name"><span class="prayer-ic">' + STAR_ICONS[i] + '</span>' + name + badge + '</div></div>' +
+        '<div class="stepper"><button class="rose" data-step="' + i + '" data-d="-1">' + ROSE_MINUS + '</button>' +
         '<div class="val" id="val' + i + '">' + left + '</div>' +
-        '<button data-step="' + i + '" data-d="1">+</button></div></div></div>';
+        '<button class="rose" data-step="' + i + '" data-d="1">' + ROSE_PLUS + '</button></div></div></div>';
     }).join('');
 
     var hasPending = ui.pending.some(function(v){ return v !== 0; });
