@@ -244,9 +244,14 @@
     position:relative; overflow:hidden;
   }
   .hdr-crescent{
-    position:absolute; left:22px; top:30px; width:68px; height:68px; opacity:.10;
+    position:absolute; left:36px; top:28px; width:68px; height:68px; opacity:.10;
     transform:rotate(-28deg);
     background:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cmask id='c'%3E%3Crect width='100' height='100' fill='white'/%3E%3Ccircle cx='67' cy='50' r='35' fill='black'/%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx='47' cy='50' r='40' fill='%23EFD79B' mask='url(%23c)'/%3E%3C/svg%3E") center/contain no-repeat;
+    pointer-events:none;
+  }
+  .hdr-mosque{
+    position:absolute; right:2px; bottom:0; width:132px; height:68px; opacity:.11;
+    background:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100'%3E%3Cg fill='%23EFD79B'%3E%3Crect x='36' y='46' width='7' height='42'/%3E%3Cpath d='M33 46h13l-6.5-13z'/%3E%3Cpath d='M39.5 27c-1.6 2.6-2.4 4-2.4 5.4 0 1.6 1 2.6 2.4 2.6s2.4-1 2.4-2.6c0-1.4-.8-2.8-2.4-5.4z'/%3E%3Crect x='157' y='46' width='7' height='42'/%3E%3Cpath d='M154 46h13l-6.5-13z'/%3E%3Cpath d='M160.5 27c-1.6 2.6-2.4 4-2.4 5.4 0 1.6 1 2.6 2.4 2.6s2.4-1 2.4-2.6c0-1.4-.8-2.8-2.4-5.4z'/%3E%3Cpath d='M70 88V62c0-19 13-31 30-31s30 12 30 31v26z'/%3E%3Cpath d='M100 22c-2.6 4-4 6-4 8 0 2.4 1.8 4 4 4s4-1.6 4-4c0-2-1.4-4-4-8z'/%3E%3Cpath d='M44 88V72c0-9 7-15 16-15s16 6 16 15v16z'/%3E%3Cpath d='M124 88V72c0-9 7-15 16-15s16 6 16 15v16z'/%3E%3Crect x='16' y='84' width='168' height='12' rx='2'/%3E%3C/g%3E%3C/svg%3E") right bottom/contain no-repeat;
     pointer-events:none;
   }
   .bismillah{color:#E7D3A2}
@@ -590,7 +595,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '107';
+  var APP_VERSION = '108';
   var KEY = 'kada.v1';
 
   var state = {
@@ -708,7 +713,7 @@
     return la + '° ' + (g.lat >= 0 ? 'с.ш.' : 'ю.ш.') + ', ' + lo + '° ' + (g.lon >= 0 ? 'в.д.' : 'з.д.');
   }
   function pageHeader(title, hint, color, size){
-    return '<header><div class="hdr-crescent"></div><div class="wrap">' +
+    return '<header><div class="hdr-crescent"></div><div class="hdr-mosque"></div><div class="wrap">' +
       '<div class="hdr-basmala" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>' +
       '<div class="hdr-date">' + hijriTodayText() + '</div>' +
       '<div class="hdr-loc">' + locText() + '</div>' +
