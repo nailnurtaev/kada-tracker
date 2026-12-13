@@ -345,6 +345,12 @@
   .pcard.day.cur{background:#EFE2CC}
   .pcard.day.curbad{background:#F3DDD3}
   .plist-card .acts{margin-top:2px}
+  .list-orn{position:relative}
+  .list-orn .star-bg{
+    position:absolute; left:50%; top:50%; width:340px; height:340px;
+    transform:translate(-50%,-50%); opacity:.07; pointer-events:none; z-index:2;
+  }
+  .list-orn .pcard{position:relative; z-index:1}
 </style>
 </head>
 <body>
@@ -584,7 +590,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '105';
+  var APP_VERSION = '106';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1136,7 +1142,16 @@
     pageHeader(headTitle, headHint, headColor, headSize) +
     '<div class="wrap">' +
       '<div class="card plist-card">' +
+      '<div class="list-orn">' +
+        '<svg class="star-bg" viewBox="0 0 200 200">' +
+          '<g fill="none" stroke="#C49A45" stroke-width="1.2">' +
+            '<rect x="30" y="30" width="140" height="140"/>' +
+            '<rect x="30" y="30" width="140" height="140" transform="rotate(45 100 100)"/>' +
+            '<circle cx="100" cy="100" r="66"/>' +
+          '</g>' +
+        '</svg>' +
         '<div style="margin-top:2px">' + prayersHTML + '</div>' +
+      '</div>' +
         (hasPending ? '<div class="acts">' +
           '<button class="okbtn" id="applyPending" title="Сохранить">✓</button>' +
           '<button class="xbtn" id="discardPending" title="Отменить">✗</button>' +
