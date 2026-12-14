@@ -610,7 +610,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '158';
+  var APP_VERSION = '159';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1301,6 +1301,16 @@
     try{ localStorage.setItem('kada.geo', JSON.stringify({ lat: lat, lon: lon })); }catch(e){}
     resolveCityName();
   }
+  function refreshGeo(silent){
+    if(!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function(pos){
+      saveGeo(pos.coords.latitude, pos.coords.longitude);
+      if(!silent) toast('Местоположение обновлено');
+      if(ui.tab === 'time' || ui.tab === 'today') render();
+    }, function(err){
+      if(!silent) toast('Не удалось: ' + (err.message || 'ошибка'));
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 0 });
+  }
   function cityCache(){
     try{ return JSON.parse(localStorage.getItem('kada.city')) || null; }catch(e){ return null; }
   }
@@ -1534,7 +1544,7 @@
     if(geo){
       var nowT = new Date();
       var devT = -new Date().getTimezoneOffset()/60;
-      var locT = (Math.abs(devT - geo.lon/15) <= 2) ? devT : Math.round(geo.lon/15);
+      var locT = (Math.abs(devT - geo.lon/15) <= 1) ? devT : Math.round(geo.lon/15);
       var shT = locT - devT;
       var geoET = shT ? {lat:geo.lat, lon:geo.lon - shT*15} : geo;
       if(shT) nowT = new Date(nowT.getTime() + shT*3600000);
@@ -1861,7 +1871,7 @@
 
     var now = new Date();
     var devO = -new Date().getTimezoneOffset()/60;
-    var locO = (Math.abs(devO - geo.lon/15) <= 2) ? devO : Math.round(geo.lon/15);
+    var locO = (Math.abs(devO - geo.lon/15) <= 1) ? devO : Math.round(geo.lon/15);
     var shO = locO - devO;
     var geoE = shO ? {lat:geo.lat, lon:geo.lon - shO*15} : geo;
     if(shO) now = new Date(now.getTime() + shO*3600000);
@@ -2857,7 +2867,8 @@
         var el = form['off_' + k];
         if(el) state.settings.offsets[k] = Math.max(-30, Math.min(30, Number(el.value) || 0));
       });
-      applyTheme();
+      refreshGeo(true);
+    applyTheme();
       state.settingsUpdatedAt = Date.now();
       save(); scheduleSync(); toast('Настройки сохранены'); render();
     });
@@ -3075,6 +3086,18 @@
   setInterval(function(){
     if((ui.tab === 'time' || ui.tab === 'today') && !ui.modal && !ui.syncModal) render();
   }, 30000);
+
+
+  var lastGeoCheck = 0;
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible'){
+      var t = Date.now();
+      if(t - lastGeoCheck > 5 * 60 * 1000){
+        lastGeoCheck = t;
+        refreshGeo(true);
+      }
+    }
+  });
 
   (async function boot(){
     loadSyncCfg();
