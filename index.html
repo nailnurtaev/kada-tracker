@@ -610,7 +610,7 @@
 (function(){
   "use strict";
   var C = window.KadaCore;
-  var APP_VERSION = '157';
+  var APP_VERSION = '158';
   var KEY = 'kada.v1';
 
   var state = {
@@ -1533,10 +1533,15 @@
     var geo = loadGeo();
     if(geo){
       var nowT = new Date();
+      var devT = -new Date().getTimezoneOffset()/60;
+      var locT = (Math.abs(devT - geo.lon/15) <= 2) ? devT : Math.round(geo.lon/15);
+      var shT = locT - devT;
+      var geoET = shT ? {lat:geo.lat, lon:geo.lon - shT*15} : geo;
+      if(shT) nowT = new Date(nowT.getTime() + shT*3600000);
       var moptT = methodOpts();
-      var tt = applyLocalOverrides(sunTimes(nowT, geo.lat, geo.lon, moptT), nowT, geo);
+      var tt = applyLocalOverrides(sunTimes(nowT, geoET.lat, geoET.lon, moptT), nowT, geo);
       var tmrwT = new Date(nowT.getFullYear(), nowT.getMonth(), nowT.getDate() + 1, 12);
-      var tt2 = sunTimes(tmrwT, geo.lat, geo.lon, moptT);
+      var tt2 = sunTimes(tmrwT, geoET.lat, geoET.lon, moptT);
       var stt = currentStatus(nowT, tt, tt2);
       if(stt){
         var dm = Math.max(0, Math.round(stt.left * 60));
@@ -1855,8 +1860,13 @@
     }
 
     var now = new Date();
+    var devO = -new Date().getTimezoneOffset()/60;
+    var locO = (Math.abs(devO - geo.lon/15) <= 2) ? devO : Math.round(geo.lon/15);
+    var shO = locO - devO;
+    var geoE = shO ? {lat:geo.lat, lon:geo.lon - shO*15} : geo;
+    if(shO) now = new Date(now.getTime() + shO*3600000);
     var mopt = methodOpts();
-    var t = applyLocalOverrides(sunTimes(now, geo.lat, geo.lon, mopt), now, geo);
+    var t = applyLocalOverrides(sunTimes(now, geoE.lat, geoE.lon, mopt), now, geo);
     var isFri = now.getDay() === 5;
     var pray = [
       { key:'fajr', name:'Фаджр', icon:0 },
@@ -1873,7 +1883,7 @@
     var tomorrow = false;
     if(!nextKey){
       var tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
-      var t2 = sunTimes(tm, geo.lat, geo.lon, mopt);
+      var t2 = sunTimes(tm, geoE.lat, geoE.lon, mopt);
       nextKey = 'fajr';
       nextDate = atTime(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), t2.fajr);
       tomorrow = true;
@@ -1886,7 +1896,7 @@
     for(var j = 0; j < pray.length; j++) if(pray[j].key === nextKey) nextName = pray[j].name;
 
     var tmrw = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
-    var tNext = sunTimes(tmrw, geo.lat, geo.lon, mopt);
+    var tNext = sunTimes(tmrw, geoE.lat, geoE.lon, mopt);
     var spans = spansOf(t, tNext, now);
     var H = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
     var zen = (t.fixed === 'tj' ? 15 : 20) / 60;
